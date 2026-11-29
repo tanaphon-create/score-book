@@ -557,7 +557,70 @@ nav.tabs button[data-tab="att"]{--tc:#12A983;--tc2:#3DD6A8}
 nav.tabs button[data-tab="bonus"]{--tc:#F08A24;--tc2:#FFB347}
 nav.tabs button[data-tab="sum"]{--tc:#2F8CFF;--tc2:#5FB0FF}
 nav.tabs button[data-tab="stu"]{--tc:#E8467A;--tc2:#FF7AA2}
+nav.tabs button[data-tab="rank"]{--tc:#E0A100;--tc2:#FFC83D}
 nav.tabs button[aria-selected="true"]{background:linear-gradient(135deg,var(--tc),var(--tc2));box-shadow:0 8px 20px -8px var(--tc)}
+/* ===== จัดอันดับ ===== */
+.rk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.rk-seg{display:inline-flex;padding:4px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line)}
+.rk-seg button{border:0;background:none;padding:7px 14px;border-radius:99px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+.rk-seg button[aria-pressed="true"]{color:#fff;background:linear-gradient(135deg,#E0A100,#FF8A3D);box-shadow:0 6px 16px -6px #E0A100}
+.rk-hero{padding:18px 18px 0;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,#FFC83D 22%,var(--surface)),var(--surface) 70%)}
+.rk-title{text-align:center}.rk-title h2{margin:0 0 2px}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:10px;max-width:620px;margin:14px auto 0}
+.pd{display:grid;justify-items:center;gap:3px;text-align:center;animation:pdUp .7s var(--ease,ease) var(--d) both}
+.pd.empty{visibility:hidden}
+@keyframes pdUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+.pd-ava{position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:24px;color:#fff;background:var(--pc1);box-shadow:0 0 0 4px var(--surface),0 8px 20px -6px var(--pc1)}
+.pd.p1 .pd-ava{width:76px;height:76px;font-size:32px}
+.pd-ava i{position:absolute;right:-8px;bottom:-6px;font-style:normal;font-size:26px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.pd.p1 .pd-ava::before{content:'👑';position:absolute;top:-30px;font-size:28px;animation:crown 2s ease-in-out infinite alternate}
+@keyframes crown{from{transform:rotate(-8deg)}to{transform:rotate(8deg) translateY(-3px)}}
+.pd-name{font-size:15px;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:6px}
+.pd-cls{color:var(--muted);font-size:12px}
+.pd-val{font-weight:800;font-size:18px;color:var(--pc2)}.pd-val small{font-weight:600;font-size:12px;color:var(--muted)}
+.pd-step{width:100%;border-radius:14px 14px 0 0;display:grid;place-items:start center;padding-top:8px;color:#fff;font-weight:800;font-size:28px;background:linear-gradient(180deg,var(--pc1),var(--pc2));text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.pd.p1{--pc1:#F5B400;--pc2:#C98500}.pd.p1 .pd-step{height:120px}
+.pd.p2{--pc1:#9AA7BD;--pc2:#6B7890}.pd.p2 .pd-step{height:86px}
+.pd.p3{--pc1:#E58B4E;--pc2:#B85F28}.pd.p3 .pd-step{height:64px}
+.rk-list{padding:8px}.rk-list ol,.rk-rooms{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rk-list li,.rk-rooms li{display:grid;grid-template-columns:34px 36px minmax(120px,1.4fr) minmax(80px,2fr) auto 44px;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;animation:rkIn .45s var(--ease,ease) calc(var(--i)*35ms) both}
+@keyframes rkIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.rk-list li:hover{background:var(--surface-2)}
+.rk-list li.top{background:color-mix(in srgb,var(--mc) 12%,var(--surface))}
+li.r1{--mc:#F5B400}li.r2{--mc:#8C99B0}li.r3{--mc:#E58B4E}
+.rk-ava{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--brand);background:var(--brand-soft)}
+li.top .rk-ava{color:#fff;background:var(--mc)}
+.rk-name{display:grid;min-width:0}.rk-name small{color:var(--muted);font-size:12px}
+.rk-name .name-btn,.rk-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.rk-track{height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.rk-track i{display:block;height:100%;width:var(--w);border-radius:99px;background:linear-gradient(90deg,var(--brand),var(--brand-2));animation:rkW .9s var(--ease,ease) both}
+li.top .rk-track i{background:linear-gradient(90deg,var(--mc),color-mix(in srgb,var(--mc) 60%,#fff))}
+@keyframes rkW{from{width:0}}
+.rk-v{font-size:17px;white-space:nowrap;text-align:right}.rk-v small{font-weight:600;font-size:12px;color:var(--muted)}
+.rk-rooms{margin:14px -18px 0;padding:8px;border-top:1px solid var(--line);background:var(--surface)}
+.rk-rooms li{grid-template-columns:44px minmax(130px,1.3fr) minmax(80px,2fr) auto minmax(0,1fr) auto}
+.rk-rooms li.top{background:color-mix(in srgb,var(--mc) 12%,var(--surface))}
+.rk-rooms .rank{min-width:34px}.rk-medal{font-size:28px;line-height:1;text-align:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+.rk-room{display:grid;min-width:0}.rk-room small{color:var(--muted);font-size:12px}
+.rk-star{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn.sm{padding:5px 10px;font-size:13px}
+.rk-h3{margin:6px 10px 8px}
+#view:fullscreen{background:var(--bg);overflow:auto;padding:28px 4vw}
+#view:fullscreen .rk-bar{justify-content:center}
+#view:fullscreen .podium{max-width:900px}#view:fullscreen .pd.p1 .pd-step{height:170px}#view:fullscreen .pd.p2 .pd-step{height:120px}#view:fullscreen .pd.p3 .pd-step{height:90px}
+#view:fullscreen .rk-list li{font-size:18px}
+@media (max-width:720px){
+  .rk-seg{flex:1 1 100%}.rk-seg button{flex:1}.rk-bar .ctl{flex:1 1 40%;min-width:0}.rk-bar [data-rkfull]{display:none}
+  .rk-list li{grid-template-columns:30px 30px minmax(0,1fr) auto;row-gap:4px}
+  .rk-list li .rk-track{grid-column:3/-1;grid-row:2}.rk-list li>.grade,.rk-list li>span:last-child:empty{display:none}
+  .rk-rooms li{grid-template-columns:38px minmax(0,1fr) auto;row-gap:4px}
+  .rk-rooms li .rk-track{grid-column:2/-1}.rk-rooms .rk-star{grid-column:2/3}.rk-rooms li .btn{grid-column:3}
+  .pd-ava{width:46px;height:46px;font-size:19px}.pd.p1 .pd-ava{width:60px;height:60px;font-size:25px}
+  .pd-name{font-size:13px}.pd-val{font-size:15px}
+  .pd.p1 .pd-step{height:90px}.pd.p2 .pd-step{height:64px}.pd.p3 .pd-step{height:48px}
+}
+@media (prefers-reduced-motion:reduce){.pd,.rk-list li,.rk-rooms li,.rk-track i,.pd.p1 .pd-ava::before{animation:none}}
+
 nav.tabs button:hover{color:var(--tc)}
 /* ตาราง: หัวตารางอ่านง่ายขึ้น แถวสลับสีอ่อน */
 .grid thead th{background:color-mix(in srgb,var(--brand) 7%,var(--surface));color:var(--text)}
@@ -607,6 +670,7 @@ try{if(localStorage.getItem('gc_teacher')){document.documentElement.classList.ad
     <button role="tab" data-tab="att"><b aria-hidden="true">📅</b><span>เช็คชื่อ</span></button>
     <button role="tab" data-tab="bonus"><b aria-hidden="true">⭐</b><span>คะแนนเสริม</span></button>
     <button role="tab" data-tab="sum"><b aria-hidden="true">📊</b><span>สรุปผล</span></button>
+    <button role="tab" data-tab="rank"><b aria-hidden="true">🏆</b><span>อันดับ</span></button>
     <button role="tab" data-tab="stu"><b aria-hidden="true">👥</b><span>นักเรียน</span></button>
   </nav>
 </header>
@@ -942,7 +1006,7 @@ function _render(){
   document.getElementById('tabs').style.display = c ? '' : 'none';
   const v = document.getElementById('view');
   if(!c){ v.innerHTML = emptyView(); return; }
-  ({scores:viewScores, att:viewAtt, bonus:viewBonus, sum:viewSum, stu:viewStu})[tab](v, c);
+  ({scores:viewScores, att:viewAtt, bonus:viewBonus, sum:viewSum, rank:viewRank, stu:viewStu})[tab](v, c);
 }
 function renderClassPick(){
   const el = document.getElementById('classPick');
@@ -1363,6 +1427,136 @@ function rankMap(all){
   ranked.forEach((x,i)=> m.set(x.s.id, i && ranked[i-1].st.total===x.st.total ? m.get(ranked[i-1].s.id) : i+1));
   return m;
 }
+
+/* ================= จัดอันดับ (Ranking) ================= */
+let rkMode = 'class', rkCrit = 'total', rkTop = 0;
+const RK = {
+  total: {name:'คะแนนรวม', icon:'🎯'},
+  pct:   {name:'ร้อยละ', icon:'📈'},
+  bonus: {name:'คะแนนเสริม', icon:'⭐'},
+  att:   {name:'การมาเรียน', icon:'📅'},
+  sent:  {name:'ส่งงาน', icon:'📝'},
+};
+function sentOf(c, sid){ return c.tasks.filter(t=>{ const v=c.scores[t.id]?.[sid]; return v!=null && v!==''; }).length; }
+// ค่าที่ใช้จัดอันดับ (null = ยังไม่มีข้อมูล ไม่นำมาจัด)
+function rkVal(c, s, st, crit){
+  if(crit==='total') return st.max ? st.total : null;
+  if(crit==='pct') return st.max ? st.pct : null;
+  if(crit==='bonus') return st.bonus;
+  if(crit==='att') return st.att.pct;
+  if(crit==='sent') return c.tasks.length ? sentOf(c, s.id) / c.tasks.length * 100 : null;
+}
+function rkText(c, x, crit){
+  const st = x.st;
+  if(crit==='total') return `${fmt(st.total)}<small> / ${fmt(st.max)}</small>`;
+  if(crit==='pct') return `${fmt(st.pct)}<small>%</small>`;
+  if(crit==='bonus') return `${st.bonus>0?'+':''}${fmt(st.bonus)}<small> คะแนน</small>`;
+  if(crit==='att') return `${fmt(st.att.pct)}<small>%</small>`;
+  if(crit==='sent') return `${sentOf(c, x.s.id)}<small> / ${c.tasks.length} งาน</small>`;
+}
+function rkRank(list){   // คะแนนเท่ากัน = อันดับเท่ากัน
+  list.sort((a,b)=>b.v-a.v);
+  list.forEach((x,i)=>{ x.rk = i && list[i-1].v===x.v ? list[i-1].rk : i+1; });
+  return list;
+}
+const MEDAL = ['🥇','🥈','🥉'];
+const initial = n => esc((String(n||'?').replace(/^(เด็กชาย|เด็กหญิง|นาย|นางสาว|นาง|ด\.ช\.|ด\.ญ\.)\s*/,'').trim()[0]) || '?');
+function rkBar(){
+  return `<div class="rk-bar">
+    <div class="rk-seg" role="group" aria-label="ขอบเขตการจัดอันดับ">
+      <button data-rkmode="class" aria-pressed="${rkMode==='class'}">🏫 ในห้องนี้</button>
+      <button data-rkmode="all" aria-pressed="${rkMode==='all'}">🌏 เทียบทุกห้อง</button>
+    </div>
+    <label class="sr" for="rkCrit">จัดอันดับตาม</label>
+    <select class="ctl" id="rkCrit">${Object.entries(RK).filter(([k])=>!(rkMode==='all' && k==='total')).map(([k,o])=>`<option value="${k}" ${k===rkCrit?'selected':''}>${o.icon} จัดตาม${o.name}</option>`).join('')}</select>
+    ${rkMode==='class'?`<label class="sr" for="rkTop">จำนวนที่แสดง</label><select class="ctl" id="rkTop"><option value="0" ${!rkTop?'selected':''}>แสดงทุกคน</option><option value="10" ${rkTop===10?'selected':''}>10 อันดับแรก</option><option value="5" ${rkTop===5?'selected':''}>5 อันดับแรก</option></select>`:''}
+    <button class="btn" data-rkfull>⛶ ขยายเต็มจอ</button>
+  </div>`;
+}
+function viewRank(v, c){
+  if(rkMode==='all' && rkCrit==='total') rkCrit = 'pct';
+  v.innerHTML = rkBar() + (rkMode==='class' ? rankClassHtml(c) : rankAllHtml());
+}
+function podiumHtml(top, valOf){
+  const slot = [top.find(x=>x.rk===2) || top[1], top.find(x=>x.rk===1) || top[0], top.find(x=>x.rk===3) || top[2]];
+  const cls = ['p2','p1','p3'];
+  return `<div class="podium">${slot.map((x,i)=> x ? `<div class="pd ${cls[i]}" style="--d:${[1,0,2][i]*120}ms">
+      <div class="pd-ava" aria-hidden="true">${initial(x.s.name)}<i>${MEDAL[x.rk-1]||''}</i></div>
+      <b class="pd-name">${esc(x.s.name)}</b>${x.cls?`<small class="pd-cls">${esc(x.cls)}</small>`:''}
+      <span class="pd-val">${valOf(x)}</span>
+      <div class="pd-step"><span>${x.rk}</span></div></div>` : `<div class="pd ${cls[i]} empty"></div>`).join('')}</div>`;
+}
+function rankClassHtml(c){
+  if(!c.students.length) return noStudents();
+  const crit = rkCrit;
+  const list = rkRank(c.students.map(s=>{ const st=statOf(c,s); return {s, st, v:rkVal(c,s,st,crit)}; }).filter(x=>x.v!=null));
+  const label = `${RK[crit].icon} ${RK[crit].name}`;
+  if(!list.length) return `<div class="card empty"><div class="big" aria-hidden="true">🏆</div><h2>ยังจัดอันดับไม่ได้</h2><p>${crit==='att'?'ยังไม่มีการเช็คชื่อ':crit==='bonus'?'':'ยังไม่มีงานหรือคะแนนในห้องนี้'}</p></div>`;
+  const best = Math.max(...list.map(x=>Math.abs(x.v)), 1);
+  const shown = rkTop ? list.filter(x=>x.rk<=rkTop) : list;
+  const avg = list.reduce((a,x)=>a+x.v,0)/list.length;
+  const left = c.students.length - list.length;
+  return `<div class="card rk-hero">
+      <div class="rk-title"><h2>🏆 อันดับ ${esc(c.name)}</h2><span class="hint">${c.subject?esc(c.subject)+' · ':''}จัดตาม ${label} · ${list.length} คน${left?` (ยังไม่มีข้อมูล ${left} คน)`:''} · เฉลี่ย ${fmt(avg)}${crit==='total'?'':crit==='bonus'?'':'%'}</span></div>
+      ${podiumHtml(list.slice(0,3).concat(list.slice(3).filter(x=>x.rk<=3)), x=>rkText(c,x,crit))}
+    </div>
+    <div class="card rk-list"><ol>${shown.map((x,i)=>`<li class="${x.rk<=3?'top r'+x.rk:''}" style="--i:${Math.min(i,30)}">
+      <span class="rank ${x.rk<=3?'r'+x.rk:''}">${x.rk}</span>
+      <span class="rk-ava" aria-hidden="true">${initial(x.s.name)}</span>
+      <span class="rk-name">${nameBtn(x.s)}<small>เลขที่ ${esc(x.s.no)}${x.st.ms?' · <span class="chip bad">มส</span>':''}${crit!=='total'&&x.st.max?` · รวม ${fmt(x.st.total)}`:''}</small></span>
+      <span class="rk-track"><i style="--w:${Math.max(2, Math.abs(x.v)/best*100)}%"></i></span>
+      <b class="rk-v">${rkText(c,x,crit)}</b>
+      ${crit==='total'||crit==='pct' ? (x.st.ms?'<span class="grade g0">มส</span>':gradeBadge(x.st.grade)) : '<span></span>'}
+    </li>`).join('')}</ol>
+    ${rkTop && list.length>shown.length?`<p class="hint" style="text-align:center">แสดง ${shown.length} จาก ${list.length} คน</p>`:''}</div>
+    <p class="hint">คะแนนเท่ากันได้อันดับเดียวกัน · คะแนนรวม = คะแนนงาน + คะแนนเสริม · กดชื่อเพื่อดูรายละเอียดนักเรียน</p>`;
+}
+function rankAllHtml(){
+  const crit = rkCrit;
+  const rows = S.classes.map(c=>{
+    const xs = c.students.map(s=>{ const st=statOf(c,s); return {s, st, v:rkVal(c,s,st,crit), cls:c.name}; }).filter(x=>x.v!=null);
+    if(!xs.length) return null;
+    const best = rkRank([...xs])[0];
+    const graded = c.students.map(s=>statOf(c,s)).filter(st=>st.max);
+    const pass = graded.length ? graded.filter(st=>+st.grade>=1 && !st.ms).length / graded.length * 100 : null;
+    return {c, v: xs.reduce((a,x)=>a+x.v,0)/xs.length, n:xs.length, best, pass, xs};
+  }).filter(Boolean);
+  if(!rows.length) return `<div class="card empty"><div class="big" aria-hidden="true">🌏</div><h2>ยังเทียบไม่ได้</h2><p>ยังไม่มีข้อมูล${RK[crit].name}ในห้องใดเลย</p></div>`;
+  rkRank(rows);
+  const top = Math.max(...rows.map(r=>Math.abs(r.v)), 1);
+  const unit = crit==='bonus' ? '' : '%';
+  const stars = rkRank(rows.flatMap(r=>r.xs.map(x=>({...x, c:r.c})))).filter(x=>x.rk<=10);
+  return `<div class="card rk-hero">
+      <div class="rk-title"><h2>🌏 เทียบทุกห้อง</h2><span class="hint">จัดตามค่าเฉลี่ย${RK[crit].name}ของแต่ละห้อง · ${rows.length} ห้อง${crit==='pct'?' · ใช้ร้อยละเพราะคะแนนเต็มแต่ละห้องไม่เท่ากัน':''}</span></div>
+      <ol class="rk-rooms">${rows.map((r,i)=>`<li class="${r.rk<=3?'top r'+r.rk:''}" style="--i:${i}">
+        ${r.rk<=3?`<span class="rk-medal" aria-label="อันดับ ${r.rk}">${MEDAL[r.rk-1]}</span>`:`<span class="rank">${r.rk}</span>`}
+        <span class="rk-room"><b>${esc(r.c.name)}</b><small>${r.c.subject?esc(r.c.subject)+' · ':''}${r.n} คน${r.pass!=null?` · ผ่าน ${fmt(r.pass)}%`:''}</small></span>
+        <span class="rk-track"><i style="--w:${Math.max(2, Math.abs(r.v)/top*100)}%"></i></span>
+        <b class="rk-v">${crit==='bonus'&&r.v>0?'+':''}${fmt(r.v)}<small>${unit}</small></b>
+        <span class="rk-star" title="อันดับ 1 ของห้อง">🥇 ${esc(r.best.s.name)}</span>
+        <button class="btn sm" data-rkopen="${r.c.id}">ดูอันดับในห้อง ›</button>
+      </li>`).join('')}</ol>
+    </div>
+    <div class="card rk-list"><h3 class="rk-h3">✨ ดาวเด่นทุกห้อง (10 อันดับแรก · ${RK[crit].name})</h3><ol>${stars.map((x,i)=>`<li class="${x.rk<=3?'top r'+x.rk:''}" style="--i:${i}">
+      <span class="rank ${x.rk<=3?'r'+x.rk:''}">${x.rk}</span>
+      <span class="rk-ava" aria-hidden="true">${initial(x.s.name)}</span>
+      <span class="rk-name"><b>${esc(x.s.name)}</b><small>${esc(x.c.name)} · เลขที่ ${esc(x.s.no)}</small></span>
+      <span class="rk-track"><i style="--w:${Math.max(2, Math.abs(x.v)/Math.max(1,Math.abs(stars[0].v))*100)}%"></i></span>
+      <b class="rk-v">${rkText(x.c,x,crit)}</b><span></span>
+    </li>`).join('')}</ol></div>`;
+}
+document.addEventListener('click', e=>{
+  const m = e.target.closest('[data-rkmode]'); if(m){ rkMode = m.dataset.rkmode; render(); animateView(); return; }
+  const o = e.target.closest('[data-rkopen]'); if(o){ S.cur = o.dataset.rkopen; rkMode = 'class'; save(); render(); animateView(); window.scrollTo({top:0}); return; }
+  if(e.target.closest('[data-rkfull]')){
+    const v = document.getElementById('view');
+    if(document.fullscreenElement) document.exitFullscreen?.(); else (v.requestFullscreen || v.webkitRequestFullscreen)?.call(v);
+  }
+});
+document.addEventListener('change', e=>{
+  if(e.target.id==='rkCrit'){ rkCrit = e.target.value; render(); animateView(); }
+  if(e.target.id==='rkTop'){ rkTop = +e.target.value; render(); }
+});
 
 /* ================= effects ================= */
 const nameBtn = s => `<button class="name-btn" data-stu="${s.id}" title="ดูรายละเอียด ${esc(s.name)}">${esc(s.name)}</button>`;
