@@ -879,6 +879,7 @@ document.getElementById('gateLogin').onclick = async()=>{
   }catch(e){ document.getElementById('gateMsg').textContent = e?.code==='auth/popup-blocked' ? 'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน — อนุญาตป๊อปอัปแล้วลองใหม่' : e?.code==='auth/popup-closed-by-user' ? '' : 'ล็อกอินไม่สำเร็จ ลองใหม่อีกครั้ง'; }
 };
 document.getElementById('gateSwitch').onclick = ()=> fbA && fbA.signOut(fbAuth);
+window.gcLogout = () => logout();
 async function logout(){
   closeMenu();
   if(!confirm('ออกจากระบบ? (ข้อมูลที่เก็บไว้ในเครื่องนี้จะถูกล้าง ข้อมูลบน Google Sheet ยังอยู่ครบ)')) return;
@@ -3020,5 +3021,6 @@ if('serviceWorker' in navigator && (location.protocol==='https:' || location.hos
 }
 </script>
 <script src="../quiz-live/js/festival.js?v=20261122c" defer></script>
+<script type="module" src="../quiz-live/js/gc-nav.js?v=20261204a" data-here="book" data-header="header.top .top-in"></script>
 </body>
 </html>
