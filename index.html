@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F6F7FC">
+<meta name="theme-color" content="#1B1840">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../quiz-live/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -13,7 +13,7 @@
 <meta name="description" content="บันทึกคะแนน เช็คชื่อ และคะแนนเสริม รายห้องเรียน ใช้งานได้ทันทีแม้ออฟไลน์">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Fredoka:wght@500;600;700&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f2f3fb; --surface:#ffffff; --surface-2:#f0f1f9; --glass:rgba(255,255,255,.74); --line:#e1e3f0;
@@ -721,6 +721,28 @@ nav.tabs button[aria-selected="true"],nav.tabs button[aria-selected="true"]:hove
 .stat:nth-child(4n+3)::after{background:linear-gradient(90deg,#F08A24,#FFC23D)}
 .stat:nth-child(4n+4)::after{background:linear-gradient(90deg,#E8467A,#FF7AA2)}
 .stat::after{height:4px;opacity:1}
+/* ===== แบรนด์ Ghost Class "คืนผีเรืองแสง" — เปลี่ยนแค่หน้าตา ไม่แตะการทำงาน ===== */
+:root{--gc-night:#1B1840;--gc-night-2:#2A2560;--gc-glow:#FFD45C;--gc-f-head:'Mitr','Anuphan',sans-serif;--gc-f-brand:'Fredoka','Mitr',sans-serif}
+:root:not([data-theme="dark"]){--brand:#7C5CFF;--brand-2:#A57BFF;--brand-3:#FF7EB6;--brand-soft:#EFEBFF;--bg:#F6F5FB}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--brand:#8B7DFF}}
+h2,.sheet-head h2,.empty h2,dialog h2{font-family:var(--gc-f-head);font-weight:500;letter-spacing:0}
+header.top{background:var(--glass)}
+header.top .top-in{max-width:none;padding:10px max(16px,calc((100% - 1400px)/2 + 16px));border-radius:0 0 22px 22px;color:#fff;
+  background:radial-gradient(1.2px 1.2px at 12% 30%,#fff 60%,transparent 61%),radial-gradient(1px 1px at 34% 72%,#ffffffbb 60%,transparent 61%),radial-gradient(1.4px 1.4px at 58% 24%,#FFE9A8 60%,transparent 61%),radial-gradient(1px 1px at 80% 66%,#ffffffbb 60%,transparent 61%),linear-gradient(160deg,var(--gc-night),var(--gc-night-2));
+  box-shadow:0 10px 30px -18px rgba(27,24,64,.8)}
+header.top .logo span{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff;font-family:var(--gc-f-head);font-weight:500}
+header.top .logo .gsub{color:var(--gc-glow);font-family:var(--gc-f-brand);font-weight:600;letter-spacing:.4px}
+header.top .logo .glogo{filter:drop-shadow(0 0 10px #FFE7A0aa)}
+header.top .saved{background:#ffffff1c;border-color:#ffffff33;color:#ECE9FF}
+header.top .saved:hover{background:#ffffff30}
+header.top .set-btn{background:#ffffff1c;border-color:#ffffff33;color:#fff;box-shadow:none}
+header.top .set-btn:hover{background:#ffffff30}
+header.top .class-pick .btn:not(.pri){background:#ffffff1c;border-color:#ffffff33;color:#fff;box-shadow:none}
+header.top .class-pick select{border-color:#ffffff40;color:var(--text);background-color:var(--surface)}
+nav.tabs{padding-top:10px}
+.gate{background:linear-gradient(160deg,#1B1840,#2A2560);background-image:radial-gradient(1.4px 1.4px at 14% 22%,#fff 60%,transparent 61%),radial-gradient(1px 1px at 72% 18%,#ffffffcc 60%,transparent 61%),radial-gradient(1.6px 1.6px at 86% 62%,#FFE9A8 60%,transparent 61%),radial-gradient(1px 1px at 30% 80%,#ffffffaa 60%,transparent 61%),radial-gradient(600px 420px at 50% 40%,rgba(124,92,255,.35),transparent 70%),linear-gradient(160deg,#1B1840,#2A2560)}
+.gate-card{border-radius:22px}
+.gate-card .logo span{font-family:var(--gc-f-head);font-weight:500;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--text)}
 @media (max-width:700px){
   nav.tabs button[aria-selected="true"],nav.tabs button[aria-selected="true"]:hover{background:color-mix(in srgb,var(--tc) 13%,var(--surface));color:var(--tc);box-shadow:none;text-shadow:none}
   .home-link{width:34px;height:34px;border-radius:11px;font-size:15px}
@@ -3021,6 +3043,6 @@ if('serviceWorker' in navigator && (location.protocol==='https:' || location.hos
 }
 </script>
 <script src="../quiz-live/js/festival.js?v=20261122c" defer></script>
-<script type="module" src="../quiz-live/js/gc-nav.js?v=20261204a" data-here="book" data-header="header.top .top-in"></script>
+<script type="module" src="../quiz-live/js/gc-nav.js?v=20261204c" data-here="book" data-header="header.top .top-in"></script>
 </body>
 </html>
