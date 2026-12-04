@@ -247,7 +247,7 @@ html[data-mono]{filter:grayscale(1)}
 
 /* ---------- random picker ---------- */
 .rand{position:relative;text-align:center;padding:28px 10px;border-radius:16px;background:var(--surface-2);margin-bottom:14px;overflow:hidden}
-.rand-name{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.3}
+.rand-name{font-size:28px;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:clip;padding:.08em 0}
 .rand-sub{color:var(--muted);margin-top:4px}
 .rand.win{background:var(--grad);color:#fff;box-shadow:var(--glow)}
 .rand.win .rand-sub{color:rgba(255,255,255,.85)}
@@ -468,9 +468,11 @@ html.sheet-lock,html.sheet-lock body{overflow:hidden}
 .rand-mode button.on{background:var(--surface);color:var(--text);box-shadow:0 2px 8px rgba(0,0,40,.12)}
 .wheel-wrap{display:grid;place-items:center;margin-bottom:10px}
 .wheel-stage{position:relative;width:min(340px,78vw);aspect-ratio:1}
-.wheel-stage canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 22px rgba(40,30,90,.25))}
-.wheel-ptr{position:absolute;left:50%;top:-6px;translate:-50% 0;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid #FF4D6D;filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))}
-.wheel-hub{position:absolute;left:50%;top:50%;translate:-50% -50%;width:18%;aspect-ratio:1;border-radius:50%;background:#fff;border:5px solid #2B2350;display:grid;place-items:center;font-size:clamp(18px,4vw,40px)}
+.wheel-stage::before{content:"";position:absolute;inset:-7%;border-radius:50%;background:radial-gradient(circle,rgba(255,214,102,.55) 0 48%,rgba(255,120,180,.25) 60%,transparent 71%);pointer-events:none}
+.wheel-stage canvas{position:relative;width:100%;height:100%;display:block;filter:drop-shadow(0 12px 24px rgba(40,30,90,.3))}
+.wheel-ptr{position:absolute;left:50%;top:-4%;translate:-50% 0;width:11%;aspect-ratio:.8;background:linear-gradient(#FF6B8B,#E11D48);clip-path:polygon(0 0,100% 0,100% 38%,50% 100%,0 38%);filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));z-index:2}
+.wheel-ptr::after{content:"";position:absolute;left:50%;top:22%;translate:-50% 0;width:34%;aspect-ratio:1;border-radius:50%;background:#FFE066;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2)}
+.wheel-hub{position:absolute;left:50%;top:50%;translate:-50% -50%;width:19%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 40%,#FFF3C4 75%,#FFD166);border:5px solid #fff;box-shadow:0 0 0 5px #7C3AED,0 6px 14px rgba(0,0,0,.3);display:grid;place-items:center;font-size:clamp(18px,4vw,40px)}
 .wheel-say{position:absolute;left:50%;top:14%;translate:-50% 0;padding:8px 16px;border-radius:999px;background:#2B2350;color:#fff;font-weight:700;white-space:nowrap;opacity:0;transform:scale(.6);transition:opacity .2s,transform .25s;pointer-events:none;font-size:clamp(14px,2.2vw,26px)}
 .wheel-say.on{opacity:1;transform:scale(1)}
 .wheel-opts{display:grid;gap:8px;margin-bottom:6px}
@@ -485,7 +487,7 @@ dialog.rand-big::backdrop{background:rgba(10,8,30,.75)}
 dialog.rand-big > form{flex:1;display:flex;flex-direction:column;justify-content:center;width:min(1200px,100%);margin:0 auto}
 dialog.rand-big h2{font-size:clamp(22px,3vw,36px);text-align:center}
 dialog.rand-big .rand{padding:clamp(24px,5vh,60px) 16px}
-dialog.rand-big .rand-name{font-size:clamp(48px,9vw,140px);line-height:1.2}
+dialog.rand-big .rand-name{font-size:clamp(48px,9vw,140px);line-height:1.3}
 dialog.rand-big .rand-sub{font-size:clamp(18px,2.4vw,32px)}
 dialog.rand-big .rand-opt,dialog.rand-big .rand-done,dialog.rand-big .wheel-opts{display:none}
 dialog.rand-big .rand-members .mchip{font-size:clamp(16px,2vw,26px)}
@@ -494,7 +496,8 @@ dialog.rand-big.rand-wheel > form{display:grid;grid-template-columns:auto minmax
 dialog.rand-big.rand-wheel h2{grid-area:h}dialog.rand-big.rand-wheel .rand-mode{grid-area:m;max-width:420px;justify-self:center;width:100%}
 dialog.rand-big.rand-wheel .wheel-wrap{grid-area:w}dialog.rand-big.rand-wheel .rand{grid-area:r;align-self:center}dialog.rand-big.rand-wheel .rand-col{grid-area:r;align-self:center}dialog.rand-big .rg-set{display:none!important}dialog.rand-big.rand-wheel .dlg-foot{grid-area:f}
 dialog.rand-big.rand-wheel .wheel-stage{width:min(72dvh,calc(100dvh - 260px),56vw);min-width:220px}
-dialog.rand-big.rand-wheel .rand-name{font-size:clamp(40px,6vw,110px)}
+dialog.rand-big.rand-wheel .rand-name{font-size:clamp(44px,6.5vw,120px)}
+dialog.rand-big.rand-wheel .rand-sub{font-size:clamp(20px,2.4vw,34px);white-space:normal}
 @media (max-width:760px){dialog.rand-big.rand-wheel > form{grid-template-columns:1fr;grid-template-areas:"h" "m" "w" "r" "f"}dialog.rand-big.rand-wheel .wheel-stage{width:min(88vw,52dvh)}}
 /* ให้คะแนนนำเสนอกลุ่ม */
 .pres-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.pres-top .ctl{max-width:320px}.pres-top .grow{flex:1}
@@ -1881,8 +1884,22 @@ function wheelSound(kind){
     o.connect(g).connect(ac.destination); o.start(t); o.stop(t+cfg[1]+.05);
   }catch(e){}
 }
+// ชื่อที่สุ่มได้: ตัดคำนำหน้า แยกชื่อ/นามสกุล แล้วย่อขนาดให้อยู่บรรทัดเดียวเสมอ
+const NAME_PREFIX = /^(นางสาว|นาง|นาย|เด็กหญิง|เด็กชาย|ด\.ญ\.|ด\.ช\.|ด\.ส\.|น\.ส\.)\s*/;
+const nameParts = n => { const w = String(n||'').replace(NAME_PREFIX,'').trim().split(/\s+/); return [w[0]||'', w.slice(1).join(' ')]; };
+const pickSub = s => { const last = nameParts(s.name)[1]; return [last, s.no ? 'เลขที่ ' + s.no : ''].filter(Boolean).join(' · '); };
+function fitName(el){
+  if(!el || el._fit) return; el._fit = true;
+  const fit = () => { el.style.fontSize = ''; const avail = el.clientWidth; if(!avail) return; const w = el.scrollWidth;
+    if(w > avail){ const fs = parseFloat(getComputedStyle(el).fontSize); el.style.fontSize = Math.max(16, Math.floor(fs * avail / w * .96)) + 'px'; } };
+  new MutationObserver(fit).observe(el, {childList:true, characterData:true, subtree:true});
+  let lw = 0; new ResizeObserver(()=>{ if(el.clientWidth !== lw){ lw = el.clientWidth; fit(); } }).observe(el);
+  fit();
+}
 const shortName = n => String(n||'').replace(/^(นางสาว|นาง|นาย|เด็กหญิง|เด็กชาย|ด\.ญ\.|ด\.ช\.|ด\.ส\.|น\.ส\.)\s*/,'').split(/\s+/)[0];
-const WHEEL_COLORS = ['#FF8FB1','#FFC94D','#7FD8BE','#8FB8FF','#C3A6FF','#FFA877','#9BE07A','#FF9CE0','#6FD3F0','#FFD98A'];
+const WHEEL_COLORS = ['#FF4D6D','#FFB703','#2EC4B6','#3A86FF','#9B5DE5','#FB8500','#06D6A0','#F15BB5','#4CC9F0','#FFD23F','#8AC926','#7B61FF'];
+const inkFor = hex => { const n = parseInt(String(hex).slice(1,7),16); if(isNaN(n)) return '#2B2350'; const r=n>>16&255,g=n>>8&255,b=n&255; return (r*299+g*587+b*114)/1000 > 170 ? '#2B2350' : '#fff'; };
+const shade = (hex, k) => { const n = parseInt(String(hex).slice(1,7),16); if(isNaN(n)) return hex; const f = c => Math.max(0,Math.min(255,Math.round(k>0 ? c+(255-c)*k : c*(1+k)))); return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`; };
 
 // ── วงล้อสุ่ม (ใช้ทั้งสุ่มชื่อและสุ่มกลุ่ม) ──
 // opt: items() รายการที่อยู่ในวง · weight(x) ขนาดช่อง · label(x) ข้อความในช่อง · color(x,i) สีช่อง · tease() โหมดกวน · maxFs ขนาดอักษรสูงสุด
@@ -1892,30 +1909,45 @@ function makeWheel(cv, say, opt){
   const layout = () => { let p = opt.items(); faded = !p.length && !!opt.all; if(faded) p = opt.all(); const tot = p.reduce((a,s)=>a+W(s),0) || 1; let a = 0; slices = p.map((s,i)=>{ const w = W(s)/tot*Math.PI*2; const sl = {s, a0:a, a1:a+w, col:(opt.color && opt.color(s,i)) || WHEEL_COLORS[i%WHEEL_COLORS.length]}; a += w; return sl; }); };
   const at = r => { const th = ((-Math.PI/2 - r) % (Math.PI*2) + Math.PI*4) % (Math.PI*2); return slices.findIndex(x=>th>=x.a0 && th<x.a1); };
   const draw = (hi=-1) => {
-    const g = cv.getContext('2d'), N = cv.width, R = N/2 - 6;
-    g.clearRect(0,0,N,N); g.save(); g.translate(N/2,N/2); g.rotate(rot);
+    const g = cv.getContext('2d'), N = cv.width, RO = N/2 - 6, rim = N*0.055, R = RO - rim;
+    g.clearRect(0,0,N,N);
+    // ขอบวงล้อ + ไฟประดับ
+    const rg = g.createLinearGradient(0,0,N,N); rg.addColorStop(0,'#8B5CF6'); rg.addColorStop(.5,'#EC4899'); rg.addColorStop(1,'#F59E0B');
+    g.beginPath(); g.arc(N/2,N/2,RO,0,Math.PI*2); g.fillStyle = rg; g.fill();
+    g.save(); g.translate(N/2,N/2); g.rotate(rot);
     if(!slices.length){ g.restore(); return; }
     slices.forEach((x,i)=>{
+      const fg = g.createRadialGradient(0,0,R*.15,0,0,R); fg.addColorStop(0, shade(x.col,.45)); fg.addColorStop(1, x.col);
       g.beginPath(); g.moveTo(0,0); g.arc(0,0,R,x.a0,x.a1); g.closePath();
-      g.fillStyle = x.col; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
-      if(i===hi){ g.fillStyle='rgba(255,255,255,.35)'; g.fill(); }
+      g.fillStyle = fg; g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.95)'; g.stroke();
       if(faded){ g.fillStyle='rgba(255,255,255,.62)'; g.fill(); }
-      const span = x.a1 - x.a0, fs = Math.max(10, Math.min(maxFs, span*R*0.55));
+      const span = x.a1 - x.a0, fs = Math.max(12, Math.min(maxFs, span*R*0.55));
       if(span*R < 9) return;
+      const ink = opt.ink || inkFor(x.col), light = ink !== '#2B2350';
       const lab = opt.label(x.s), mid = (x.a0+x.a1)/2;
+      const pen = (t, px, py) => { if(light){ g.shadowColor = 'rgba(20,10,50,.55)'; g.shadowBlur = 6; g.shadowOffsetY = 2; } g.fillStyle = ink; g.fillText(t, px, py); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0; };
       if(String(lab).length <= 3){   // เลขสั้น ๆ: วางแบบหน้าปัดนาฬิกา หัวตั้งออกด้านนอก อ่านง่าย
         const f2 = Math.max(14, Math.min(maxFs*1.6, span*R*0.5));
-        g.save(); g.rotate(mid); g.translate(R*0.7, 0); g.rotate(Math.PI/2); g.textAlign='center'; g.textBaseline='middle'; g.fillStyle=opt.ink||'#2B2350'; if(opt.ink){ g.shadowColor='rgba(0,0,0,.45)'; g.shadowBlur=6; }
-        g.font = `800 ${f2}px 'IBM Plex Sans Thai Looped','Noto Sans Thai',system-ui,sans-serif`; g.fillText(lab, 0, 2); g.restore(); return;
+        g.save(); g.rotate(mid); g.translate(R*0.7, 0); g.rotate(Math.PI/2); g.textAlign='center'; g.textBaseline='middle';
+        g.font = `800 ${f2}px 'IBM Plex Sans Thai Looped','Noto Sans Thai',system-ui,sans-serif`; pen(lab, 0, 2); g.restore(); return;
       }
-      g.save(); g.rotate(mid); g.textAlign='right'; g.textBaseline='middle'; g.fillStyle=opt.ink||'#2B2350'; if(opt.ink){ g.shadowColor='rgba(0,0,0,.45)'; g.shadowBlur=6; }
-      g.font = `700 ${fs}px 'IBM Plex Sans Thai Looped','Noto Sans Thai',system-ui,sans-serif`;
-      let t = String(lab); const maxW = R*0.68;
+      g.save(); g.rotate(mid); g.textAlign='right'; g.textBaseline='middle';
+      g.font = `800 ${fs}px 'IBM Plex Sans Thai Looped','Noto Sans Thai',system-ui,sans-serif`;
+      let t = String(lab); const maxW = R*0.66;
       while(g.measureText(t).width > maxW && t.length > 2) t = t.slice(0,-1);
-      g.fillText(t, R-14, 1); g.restore();
+      if(Math.cos(mid + rot) < 0){ g.rotate(Math.PI); g.textAlign = 'left'; pen(t, -(R-16), 1); } else pen(t, R-16, 1);   // ซีกซ้าย: กลับหัวตัวหนังสือให้อ่านจากซ้ายไปขวา
+      g.restore();
     });
+    if(hi >= 0 && slices[hi]){   // ช่องที่ได้: ขอบเรืองแสง
+      const x = slices[hi]; g.beginPath(); g.moveTo(0,0); g.arc(0,0,R-4,x.a0,x.a1); g.closePath();
+      g.fillStyle='rgba(255,255,255,.22)'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#FFF59D'; g.shadowColor = '#FFD60A'; g.shadowBlur = 24; g.stroke(); g.shadowBlur = 0;
+    }
     g.restore();
-    g.beginPath(); g.arc(N/2,N/2,R,0,Math.PI*2); g.lineWidth = 8; g.strokeStyle = '#2B2350'; g.stroke();
+    g.beginPath(); g.arc(N/2,N/2,R,0,Math.PI*2); g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke();
+    const nb = 24, blink = Math.floor(performance.now()/180) % 2;
+    for(let k=0;k<nb;k++){ const t = k/nb*Math.PI*2, bx = N/2 + Math.cos(t)*(RO - rim/2), by = N/2 + Math.sin(t)*(RO - rim/2);
+      g.beginPath(); g.arc(bx, by, rim*.24, 0, Math.PI*2); g.fillStyle = (k + blink) % 2 ? '#FFF8D6' : '#FFD60A'; g.shadowColor = '#FFF3B0'; g.shadowBlur = 10; g.fill(); }
+    g.shadowBlur = 0;
   };
   const talk = (t, ms=1400) => { say.textContent = t; say.classList.add('on'); clearTimeout(talk.h); talk.h = setTimeout(()=>say.classList.remove('on'), ms); };
   const animate = (from, to, ms, ease) => new Promise(res => {
@@ -1997,13 +2029,13 @@ function randomDialog(){
   };
   const info = () => {
     const left = pool().length;
-    if(!busy) $i('randSub').textContent = picked ? 'เลขที่ ' + picked.no : (noRepeat ? `เหลือ ${left} จาก ${all.length} คน` : `${all.length} คน`) + ' (ไม่รวมคนที่ขาด/ลา/ไปกิจกรรมวันนี้)';
+    if(!busy) $i('randSub').textContent = picked ? pickSub(picked) : (noRepeat ? `เหลือ ${left} จาก ${all.length} คน` : `${all.length} คน`) + ' (ไม่รวมคนที่ขาด/ลา/ไปกิจกรรมวันนี้)';
     const list = all.filter(s=>done.has(s.id));
     $i('randDone').innerHTML = noRepeat && list.length ? `<div class="hint">ถูกสุ่มแล้ว ${list.length} คน (แตะชื่อเพื่อคืนเข้าวง)</div><div class="rand-chips">${list.map(s=>`<button type="button" class="mchip" data-back="${s.id}">${esc(s.no)}. ${esc(s.name)} ↩</button>`).join('')}</div>` : '';
     reset.disabled = !done.size || busy;
     if(noRepeat && !left && !busy){ go.disabled = false; go.textContent = '↺ เริ่มรอบใหม่';
       if(!picked) $i('randName').textContent = 'สุ่มครบทุกคนแล้ว 🎉';
-      $i('randSub').textContent = (picked ? 'เลขที่ ' + picked.no + ' · ' : '') + 'ครบทุกคนแล้ว — กด “↺ เริ่มรอบใหม่” เพื่อนำทุกคนกลับเข้าวง'; }
+      $i('randSub').textContent = (picked ? pickSub(picked) + ' · ' : '') + 'ครบทุกคนแล้ว — กด “↺ เริ่มรอบใหม่” เพื่อนำทุกคนกลับเข้าวง'; }
     else if(!busy){ go.disabled = false; if(go.textContent==='↺ เริ่มรอบใหม่') go.textContent = mode==='wheel' ? (picked ? '🎡 หมุนอีกครั้ง' : '🎡 หมุนเลย') : (picked ? 'สุ่มอีกครั้ง' : 'สุ่มเลย'); }
     if(mode==='wheel' && !busy){ if(!picked || !wh.size()) wh.layout(); wh.draw(wh.hi(picked)); }
   };
@@ -2018,9 +2050,10 @@ function randomDialog(){
   };
   setMode(mode);
   wireRandBig(()=>info());
+  fitName($i('randName'));
   const finish = s => {
     busy = false; picked = s; if(noRepeat){ done.add(s.id); randSave(key, done); }
-    const box = $i('randBox'); $i('randName').textContent = s.name; box.classList.add('win'); confetti(box);
+    const box = $i('randBox'); $i('randName').textContent = nameParts(s.name)[0] || s.name; box.classList.add('win'); confetti(box);
     give.disabled = false; go.disabled = false; go.textContent = mode==='wheel' ? '🎡 หมุนอีกครั้ง' : 'สุ่มอีกครั้ง';
     document.querySelectorAll('.rand-mode button').forEach(b=>b.disabled=false); info();
   };
@@ -2035,7 +2068,7 @@ function randomDialog(){
       $i('randName').textContent = '🎡 กำลังหมุน…'; $i('randSub').textContent = 'ลุ้น ๆ';
       const s = await wh.spin(); if(s) finish(s);
     } else {
-      spinner(items, s=>[s.name, 'เลขที่ ' + s.no], s=> finish(s));
+      spinner(items, s=>[nameParts(s.name)[0] || s.name, pickSub(s)], s=> finish(s));
     }
   });
   document.querySelector('.rand-mode').addEventListener('click', e=>{ const b = e.target.closest('[data-mode]'); if(b && !busy) setMode(b.dataset.mode); });
@@ -2114,6 +2147,7 @@ function randomGroupDialog(opt={}){
   };
   setMode(mode);
   wireRandBig(()=>info());
+  fitName($i('randName'));
   const lock = on => { document.querySelectorAll('.rand-mode button').forEach(b=>b.disabled=on); const sel = $i('rg_set'); if(sel) sel.disabled = on; };
   const finish = g => {
     busy = false; picked = g; done.add(g.id); randSave(key, done);
