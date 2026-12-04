@@ -880,7 +880,7 @@ async function logout(){
   closeMenu();
   if(!confirm('ออกจากระบบ? (ข้อมูลที่เก็บไว้ในเครื่องนี้จะถูกล้าง ข้อมูลบน Google Sheet ยังอยู่ครบ)')) return;
   if(API && pending().any){ await syncNow(); if(lastErr && !confirm('ยังบันทึกลง Sheet ไม่สำเร็จ ถ้าออกตอนนี้ การแก้ไขล่าสุดจะหาย ออกเลยไหม?')) return; }
-  try{ localStorage.removeItem(KEY); localStorage.removeItem(BASE_KEY); localStorage.removeItem(API_KEY); }catch(e){}
+  try{ localStorage.removeItem(KEY); localStorage.removeItem(BASE_KEY); localStorage.removeItem(SNAP_KEY); localStorage.removeItem(API_KEY); }catch(e){}
   await fbA.signOut(fbAuth); location.reload();
 }
 
@@ -913,59 +913,109 @@ async function api(body){
   if(!j.ok) throw j;
   return j;
 }
+/* ระบบกันเขียนทับ: เก็บ "สำเนาล่าสุดที่ตรงกับ Sheet" ของแต่ละห้อง (snap = {rev, json})
+   ตอนบันทึกส่ง rev ไปด้วย ถ้า Sheet ถูกแก้จากที่อื่นไปก่อน (rev ไม่ตรง) สคริปต์จะไม่เขียนทับ แต่ส่งข้อมูลล่าสุดกลับมา
+   แล้วหน้าเว็บรวมแบบ 3 ทาง: ช่องที่เครื่องนี้แก้ = ใช้ของเครื่องนี้, ช่องที่ไม่ได้แก้ = ใช้ของ Sheet */
+const SNAP_KEY = 'scorebook.snap';
+let snap = (()=>{ try{ return JSON.parse(localStorage.getItem(SNAP_KEY))||{}; }catch(e){ return {}; } })();
+let synced = false;   // โหลดจาก Sheet สำเร็จแล้วในรอบนี้หรือยัง — ยังไม่โหลด ห้ามส่ง
+function persistSync(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(SNAP_KEY, JSON.stringify(snap)); localStorage.setItem(BASE_KEY, JSON.stringify(base)); }catch(e){} }
 function pending(){
-  const changed = S.classes.filter(c => base[c.id] !== hash(JSON.stringify(c)));
-  const deleted = Object.keys(base).filter(id => id!=='__meta' && !S.classes.some(c=>c.id===id));
+  const changed = S.classes.filter(c => !snap[c.id] || snap[c.id].json !== JSON.stringify(c));
+  const deleted = Object.keys(snap).filter(id => !S.classes.some(c=>c.id===id));
   const metaChanged = base.__meta !== hash(JSON.stringify(metaObj()));
   return {changed, deleted, metaChanged, any: changed.length || deleted.length || metaChanged};
 }
-// คะแนนพิเศษที่เกม/โหมดห้องเรียนเขียนลง Sheet โดยตรง (มี gk) → รวมเข้าข้อมูลในเครื่องก่อนส่งทับ ไม่ให้หาย
-let lastPull = 0;
-function mergeGameBonus(list){
-  let n = 0;
+const isObj = x => !!x && typeof x==='object' && !Array.isArray(x);
+const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
+const idList = a => Array.isArray(a) && a.every(x => isObj(x) && x.id!=null);
+// รวม 3 ทาง: b = ฉบับที่เคยตรงกัน, l = ของเครื่องนี้, s = ของ Sheet
+function merge3(b, l, s){
+  if(same(l,b)) return s;
+  if(same(s,b) || same(l,s)) return l;
+  if(isObj(l) && isObj(s)){
+    const B = isObj(b) ? b : {}, o = {};
+    new Set([...Object.keys(l), ...Object.keys(s)]).forEach(k=>{ const v = merge3(B[k], l[k], s[k]); if(v!==undefined) o[k] = v; });
+    return o;
+  }
+  if(idList(l) && idList(s)){
+    const Bm = new Map((idList(b)?b:[]).map(x=>[x.id,x])), Lm = new Map(l.map(x=>[x.id,x])), Sm = new Map(s.map(x=>[x.id,x]));
+    const out = [];
+    [...l.map(x=>x.id), ...s.map(x=>x.id).filter(id=>!Lm.has(id))].forEach(id=>{ const v = merge3(Bm.get(id), Lm.get(id), Sm.get(id)); if(v!==undefined) out.push(v); });
+    return out;
+  }
+  if(Array.isArray(l) && Array.isArray(s) && [...l,...s].every(x=>typeof x!=='object')){
+    const Bs = new Set(Array.isArray(b)?b:[]);
+    return [...new Set([...l, ...s])].filter(x => !(Bs.has(x) && (!l.includes(x) || !s.includes(x))));
+  }
+  return l;   // แก้ช่องเดียวกันทั้งสองที่ → ใช้ของเครื่องนี้
+}
+// ไม่มีฉบับอ้างอิง (เครื่องที่ใช้เวอร์ชันก่อนมีระบบนี้): ใช้ของ Sheet เป็นหลัก เครื่องนี้เติมได้เฉพาะช่องที่ Sheet ไม่มี
+function fillMerge(s, l){
+  if(s===undefined) return l;
+  if(l===undefined) return s;
+  if(isObj(s) && isObj(l)){ const o = {...s}; for(const k in l) o[k] = k in s ? fillMerge(s[k], l[k]) : l[k]; return o; }
+  if(idList(s) && idList(l)){ const ids = new Set(s.map(x=>x.id)); return s.map(x=>{ const y = l.find(z=>z.id===x.id); return y ? fillMerge(x,y) : x; }).concat(l.filter(x=>!ids.has(x.id))); }
+  return s;
+}
+// รับข้อมูลจาก Sheet เข้าเครื่อง (รวมกับที่แก้ค้างอยู่) — full = โหลดทั้งหมด (รู้ว่าห้องไหนถูกลบที่ Sheet)
+function absorb(list, revs, full){
   (list||[]).forEach(rc=>{
-    const c = S.classes.find(x=>x.id===rc.id); if(!c) return;
-    c.bonus = c.bonus || [];
-    const have = new Set(c.bonus.map(b=>b.id)), gone = new Set(c.bonusDel||[]), sids = new Set((c.students||[]).map(x=>x.id));
-    (rc.bonus||[]).forEach(b=>{ if(b && b.gk && !have.has(b.id) && !gone.has(b.id) && sids.has(b.sid)){ c.bonus.push(b); have.add(b.id); n++; } });
-    // ช่องคะแนนที่ระบบสอบนอกตารางเขียนลง Sheet โดยตรง (มี ext) → รับเข้ามา / อัปเดตถ้าใหม่กว่า
-    c.tasks = c.tasks || []; c.scores = c.scores || {};
-    const tdel = new Set(c.taskDel||[]);
-    (rc.tasks||[]).forEach(rt=>{
-      if(!rt || !rt.ext || tdel.has(rt.id)) return;
-      const lt = c.tasks.find(t=>t.id===rt.id);
-      if(!lt){ c.tasks.push({...rt}); c.scores[rt.id] = {...(rc.scores?.[rt.id]||{})}; n++; }
-      else if((rt.extAt||0) > (lt.extAt||0)){ Object.assign(lt, rt); c.scores[rt.id] = {...(rc.scores?.[rt.id]||{})}; n++; }
-    });
+    if(!rc || !rc.id) return;
+    const sj = JSON.stringify(rc), rev = revs?.[rc.id] || null;
+    const i = S.classes.findIndex(c=>c.id===rc.id), s0 = snap[rc.id];
+    if(i < 0){
+      if(s0 && s0.rev===rev) return;           // เครื่องนี้ลบห้องนี้ไว้ (รอส่ง) และ Sheet ไม่ได้แก้อะไรเพิ่ม
+      S.classes.push(rc);
+    } else {
+      const c = S.classes[i], lj = JSON.stringify(c);
+      if(lj !== sj) S.classes[i] = !s0 ? fillMerge(rc, c) : lj===s0.json ? rc : merge3(JSON.parse(s0.json), c, rc);
+    }
+    snap[rc.id] = {rev, json: sj};
   });
-  if(n){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
-    if(!document.activeElement?.matches('input,textarea')) render();
-    toast(`📥 รับคะแนนจากเกม/ระบบสอบ ${n} รายการ`); }
-  return n;
+  if(full){
+    const ids = new Set((list||[]).map(c=>c && c.id));
+    Object.keys(snap).forEach(id=>{
+      if(ids.has(id)) return;
+      const i = S.classes.findIndex(c=>c.id===id);
+      if(i >= 0 && JSON.stringify(S.classes[i])===snap[id].json) S.classes.splice(i,1);   // ถูกลบจากเครื่องอื่น
+      delete snap[id];
+    });
+  }
 }
 function syncSoon(){ clearTimeout(syncTimer); setStatus('syncing'); syncTimer = setTimeout(syncNow, 1200); }
 async function syncNow(){
   if(!API) return;
   if(syncing){ syncAgain = true; return; }
-  let p = pending();
+  if(!synced) return pullFromSheet();          // ต้องเห็นข้อมูลล่าสุดบน Sheet ก่อนเสมอ
+  const p = pending();
   if(!p.any){ setStatus('ok'); return; }
   syncing = true; setStatus('syncing');
-  if(Date.now() - lastPull > 15000){   // ดึงของใหม่จาก Sheet มารวมก่อน (กันทับคะแนนที่เกมเพิ่งบันทึก)
-    try{ const j = await api({action:'load'}); lastPull = Date.now(); mergeGameBonus(j.classes); }catch(e){}
-  }
-  p = pending();
-  if(!p.any){ syncing = false; setStatus('ok'); return; }
   const sent = p.changed.map(c => JSON.stringify(c));
+  const baseRev = {}, delBase = {};
+  p.changed.forEach(c=>{ if(snap[c.id]) baseRev[c.id] = snap[c.id].rev; });
+  p.deleted.forEach(id=> delBase[id] = snap[id].rev);
   const meta = metaObj(), metaStr = JSON.stringify(meta);
   try{
-    await api({action:'save', classes: sent.map(s=>JSON.parse(s)), deleted: p.deleted, meta});
-    p.changed.forEach((c,i)=> base[c.id] = hash(sent[i]));
-    p.deleted.forEach(id => delete base[id]);
+    const j = await api({action:'save', guard:2, base:baseRev, delBase, classes: sent.map(s=>JSON.parse(s)), deleted: p.deleted, meta});
+    const conf = j.conflicts || [];
+    p.changed.forEach((c,i)=>{ const r = j.saved ? j.saved[c.id] : null; if(r || !j.saved) snap[c.id] = {rev: r||null, json: sent[i]}; });
+    p.deleted.forEach(id=>{ if(!conf.some(x=>x.id===id)) delete snap[id]; });
     base.__meta = hash(metaStr);
-    try{ localStorage.setItem(BASE_KEY, JSON.stringify(base)); }catch(e){}
+    if(conf.length){
+      if(dlg.open) pullLater = true;
+      else {
+        const before = JSON.stringify(S.classes);
+        absorb(conf, j.revs);
+        if(JSON.stringify(S.classes)!==before && !document.activeElement?.matches('input,textarea')) render();
+        syncAgain = true;
+        toast('🔄 มีการแก้จากเครื่องอื่น — รวมข้อมูลแล้ว กำลังบันทึกอีกครั้ง');
+      }
+    }
+    persistSync();
     lastErr = null; setStatus('ok');
   }catch(e){
-    lastErr = e; setStatus('err', e?.error==='auth' ? 'ต้องล็อกอินใหม่' : 'ออฟไลน์');
+    lastErr = e; setStatus('err', e?.error==='auth' ? 'ต้องล็อกอินใหม่' : e?.error==='update' ? 'รีเฟรชหน้าเว็บ' : 'ออฟไลน์');
     clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 30000);   // retry later
   }
   syncing = false;
@@ -974,24 +1024,28 @@ async function syncNow(){
 // ระหว่างเปิดหน้าต่าง (จัดกลุ่ม แก้งาน ฯลฯ) ห้ามสลับข้อมูลทั้งก้อน — หน้าต่างถืออ็อบเจกต์ห้องเดิมอยู่ ถ้าสลับ การแก้ไขจะไปลงสำเนาเก่าแล้วหาย
 let pullLater = false;
 async function pullFromSheet(){
-  if(!API || syncing) return;
+  if(!API) return;
+  if(syncing){ syncAgain = true; return; }
   if(dlg.open){ pullLater = true; return; }
-  setStatus('loading');
+  syncing = true; setStatus('loading');
   try{
-    const j = await api({action:'load'}); lastPull = Date.now();
-    if(pending().any){ mergeGameBonus(j.classes); return syncNow(); }   // มีงานที่ยังไม่ส่ง: รวมคะแนนเกมก่อน แล้วค่อยส่ง
-    if(dlg.open){ pullLater = true; mergeGameBonus(j.classes); setStatus('ok'); return; }
-    const list = j.classes || [], order = j.meta?.order || [];
-    list.sort((a,b)=>(order.indexOf(a.id)+1||1e9)-(order.indexOf(b.id)+1||1e9));
-    if(pending().any) return syncNow();           // user edited while loading; push first
-    base = {}; list.forEach(c=> base[c.id] = hash(JSON.stringify(c)));
-    const before = JSON.stringify(S.classes);
-    S = {classes:list, cur: list.some(c=>c.id===S.cur) ? S.cur : (j.meta?.cur && list.some(c=>c.id===j.meta.cur) ? j.meta.cur : list[0]?.id || null)};
-    base.__meta = hash(JSON.stringify(metaObj()));
-    try{ localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(BASE_KEY, JSON.stringify(base)); }catch(e){}
+    const j = await api({action:'load'});
+    if(dlg.open){ pullLater = true; syncing = false; setStatus('ok'); return; }
+    const before = JSON.stringify(S.classes), metaWas = pending().metaChanged && !!base.__meta;
+    absorb(j.classes, j.revs, true);
+    if(!metaWas){
+      const order = j.meta?.order || [];
+      S.classes.sort((a,b)=>(order.indexOf(a.id)+1||1e9)-(order.indexOf(b.id)+1||1e9));
+    }
+    if(!S.classes.some(c=>c.id===S.cur)) S.cur = (j.meta?.cur && S.classes.some(c=>c.id===j.meta.cur)) ? j.meta.cur : S.classes[0]?.id || null;
+    if(!metaWas) base.__meta = hash(JSON.stringify(metaObj()));
+    synced = true;
+    persistSync();
     if(JSON.stringify(S.classes)!==before && !document.activeElement?.matches('input,textarea')) render();
     setStatus('ok');
   }catch(e){ lastErr = e; setStatus('err', e?.error==='auth' ? 'ต้องล็อกอินใหม่' : 'ออฟไลน์'); }
+  syncing = false;
+  if(synced && (syncAgain || pending().any)){ syncAgain = false; syncNow(); }
 }
 /* ---------- หน้านักเรียนดูคะแนน (student.html) ---------- */
 async function studentPageDialog(){
@@ -2954,7 +3008,7 @@ authReady.then(auth => fbA.onAuthStateChanged(auth, u => {
   }
 })).catch(()=> { document.documentElement.classList.remove('gc-wait'); lockGate('โหลดระบบล็อกอินไม่ได้ — ตรวจอินเทอร์เน็ตแล้วรีเฟรช'); });
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && API) pullFromSheet(); });
-window.addEventListener('pagehide', ()=>{ if(API && pending().any && navigator.sendBeacon){ const p=pending(); navigator.sendBeacon(API.url, JSON.stringify({action:'save', idToken:lastTok, classes:p.changed, deleted:p.deleted, meta:metaObj()})); } });
+window.addEventListener('pagehide', ()=>{ if(API && synced && pending().any && navigator.sendBeacon){ const p=pending(), b={}, db={}; p.changed.forEach(c=>{ if(snap[c.id]) b[c.id]=snap[c.id].rev; }); p.deleted.forEach(id=> db[id]=snap[id].rev); navigator.sendBeacon(API.url, JSON.stringify({action:'save', guard:2, base:b, delBase:db, idToken:lastTok, classes:p.changed, deleted:p.deleted, meta:metaObj()})); } });
 window.addEventListener('beforeunload', ()=>{ clearTimeout(saveTimer); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} });
 </script>
 <script>

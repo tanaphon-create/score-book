@@ -55,10 +55,13 @@ function doPost(e) {
     }
     if (p.action === 'load') return out_(Object.assign({ok: true}, load_()));
     if (p.action === 'save') {
+      // หน้าเว็บรุ่นเก่าไม่มีระบบกันเขียนทับ — ไม่รับ ให้รีเฟรชหน้าเว็บก่อน (กันเครื่องที่ถือข้อมูลเก่าส่งทับของใหม่)
+      if (!p.guard) return out_({ok: false, error: 'update'});
       const lock = LockService.getScriptLock();
       lock.waitLock(25000);
-      try { save_(p); } finally { lock.releaseLock(); }
-      return out_({ok: true, at: Date.now()});
+      let res;
+      try { res = save_(p); } finally { lock.releaseLock(); }
+      return out_(Object.assign({ok: true, at: Date.now()}, res));
     }
     if (p.action === 'classes') return out_(classesBrief_());
     if (p.action === 'addbonus') {
@@ -140,15 +143,22 @@ function readRows_() {
   })).filter(r => r.id);
 }
 
+// ลายนิ้วมือของข้อมูลแต่ละห้อง — หน้าเว็บส่งค่านี้กลับมาตอนบันทึก ถ้าไม่ตรง = มีเครื่องอื่นแก้ไปก่อนแล้ว
+function rev_(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36) + '.' + s.length;
+}
+
 function load_() {
-  const classes = [];
+  const classes = [], revs = {};
   let meta = null;
   readRows_().forEach(r => {
     if (!r.json) return;
     const v = JSON.parse(r.json);
-    if (r.id === '__meta') meta = v; else classes.push(v);
+    if (r.id === '__meta') meta = v; else { classes.push(v); revs[r.id] = rev_(r.json); }
   });
-  return {classes: classes, meta: meta};
+  return {classes: classes, meta: meta, revs: revs};
 }
 
 function writeRow_(rows, id, json, sheets) {
@@ -167,18 +177,27 @@ function writeRow_(rows, id, json, sheets) {
   if (!r) rows.push({row: rowNo, id: id, sheets: sheets || []});
 }
 
+// p.guard: บันทึกจากหน้าเว็บ — เขียนเฉพาะห้องที่ข้อมูลบน Sheet ยังเป็นรุ่นเดียวกับที่เครื่องนั้นโหลดไป (p.base[id])
+// ห้องที่ถูกแก้จากที่อื่นไปก่อน จะไม่เขียน แต่ส่งข้อมูลล่าสุดกลับไป (conflicts) ให้หน้าเว็บรวมแล้วส่งใหม่
 function save_(p) {
   const ss = ss_();
   const rows = readRows_();
+  const guard = !!p.guard, base = p.base || {}, delBase = p.delBase || {};
+  const saved = {}, conflicts = [], revs = {};
 
   (p.classes || []).forEach(c => {
     if (!c || !c.id) return;
     const old = rows.find(x => x.id === c.id);
+    if (guard && old && old.json && rev_(old.json) !== base[c.id]) {
+      conflicts.push(JSON.parse(old.json)); revs[c.id] = rev_(old.json); return;
+    }
     const names = writeReadable_(ss, c);
     if (old) old.sheets.filter(n => names.indexOf(n) < 0).forEach(n => {
       const s = ss.getSheetByName(n); if (s) ss.deleteSheet(s);
     });
-    writeRow_(rows, c.id, JSON.stringify(c), names);
+    const js = JSON.stringify(c);
+    writeRow_(rows, c.id, js, names);
+    saved[c.id] = rev_(js);
   });
 
   if (p.meta) writeRow_(rows, '__meta', JSON.stringify(p.meta), []);
@@ -188,9 +207,13 @@ function save_(p) {
     const fresh = readRows_();
     const r = fresh.find(x => x.id === id);
     if (!r) return;
+    if (guard && r.json && rev_(r.json) !== delBase[id]) {
+      conflicts.push(JSON.parse(r.json)); revs[id] = rev_(r.json); return;
+    }
     r.sheets.forEach(n => { const s = ss.getSheetByName(n); if (s) ss.deleteSheet(s); });
     sh.deleteRow(r.row);
   });
+  return {saved: saved, conflicts: conflicts, revs: revs};
 }
 
 /* ---------------- readable tabs ---------------- */
