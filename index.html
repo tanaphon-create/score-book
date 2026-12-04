@@ -474,7 +474,30 @@ html.sheet-lock,html.sheet-lock body{overflow:hidden}
 .wheel-ptr::after{content:"";position:absolute;left:50%;top:22%;translate:-50% 0;width:34%;aspect-ratio:1;border-radius:50%;background:#FFE066;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2)}
 .wheel-hub{position:absolute;left:50%;top:50%;translate:-50% -50%;width:19%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 40%,#FFF3C4 75%,#FFD166);border:5px solid #fff;box-shadow:0 0 0 5px #7C3AED,0 6px 14px rgba(0,0,0,.3);display:grid;place-items:center;font-size:clamp(18px,4vw,40px)}
 .wheel-say{position:absolute;left:50%;top:14%;translate:-50% 0;padding:8px 16px;border-radius:999px;background:#2B2350;color:#fff;font-weight:700;white-space:nowrap;opacity:0;transform:scale(.6);transition:opacity .2s,transform .25s;pointer-events:none;font-size:clamp(14px,2.2vw,26px)}
-.wheel-say.on{opacity:1;transform:scale(1)}
+.wheel-say{z-index:3;background:#fff;color:#2B2350;border:3px solid #7C3AED;box-shadow:0 6px 0 #7C3AED,0 10px 24px rgba(40,20,90,.35)}
+.wheel-say::after{content:"";position:absolute;left:50%;bottom:-11px;translate:-50% 0;border:9px solid transparent;border-top-color:#7C3AED;border-bottom:0}
+.wheel-say.on{opacity:1;transform:scale(1) rotate(var(--tilt,0deg));animation:sayPop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes sayPop{from{transform:scale(.3) rotate(0)}}
+/* ประวัติการสุ่ม */
+.rand-recent{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px;min-height:0}
+.rand-recent:empty{display:none}
+.rand-recent .rr-h{font-size:13px;color:var(--muted);align-self:center}
+.rand-recent .rr{display:inline-flex;gap:4px;align-items:center;padding:3px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap}
+.rand-recent .rr:first-of-type{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+.rand.win .rand-recent .rr-h{color:rgba(255,255,255,.85)}
+.rand.win .rand-recent .rr{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);color:#fff;box-shadow:none}
+.rand-hist{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:4px 12px;background:var(--surface-2)}
+.rand-hist summary{cursor:pointer;font-weight:700;padding:8px 0}
+.rh-day{margin:8px 0 4px;font-size:13px;font-weight:700;color:var(--muted)}
+.rh-list{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:240px;overflow:auto}
+.rh-list li{display:grid;grid-template-columns:52px 26px 1fr auto;gap:8px;align-items:center;padding:6px 10px;border-radius:10px;background:var(--surface);font-size:14px}
+.rh-list time{color:var(--muted);font-variant-numeric:tabular-nums}
+.rh-list .rh-star{color:#D97706;font-weight:700;white-space:nowrap}
+.rh-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 6px}
+dialog.rand-big .rand-hist{display:none}
+dialog.rand-big .rand-recent .rr{font-size:clamp(15px,1.5vw,22px);padding:4px 14px}
+dialog.rand-big .rand-recent .rr-h{font-size:clamp(14px,1.3vw,20px)}
+dialog.rand-big .wheel-say{font-size:clamp(18px,2.6vw,34px)}
 .wheel-opts{display:grid;gap:8px;margin-bottom:6px}
 .wheel-w summary{cursor:pointer;font-weight:700;padding:6px 0}
 #wheelW{display:grid;gap:4px;max-height:220px;overflow:auto;margin-top:6px}
@@ -1901,6 +1924,36 @@ const WHEEL_COLORS = ['#FF4D6D','#FFB703','#2EC4B6','#3A86FF','#9B5DE5','#FB8500
 const inkFor = hex => { const n = parseInt(String(hex).slice(1,7),16); if(isNaN(n)) return '#2B2350'; const r=n>>16&255,g=n>>8&255,b=n&255; return (r*299+g*587+b*114)/1000 > 170 ? '#2B2350' : '#fff'; };
 const shade = (hex, k) => { const n = parseInt(String(hex).slice(1,7),16); if(isNaN(n)) return hex; const f = c => Math.max(0,Math.min(255,Math.round(k>0 ? c+(255-c)*k : c*(1+k)))); return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`; };
 
+// ── ประวัติการสุ่ม (เก็บในเครื่อง แยกตามห้อง สูงสุด 200 รายการ) ──
+const HIST_KEY = 'scorebook.randHist';
+const histAll = () => { try{ return JSON.parse(localStorage.getItem(HIST_KEY)) || {}; }catch(e){ return {}; } };
+const histGet = cid => histAll()[cid] || [];
+const histPut = (cid, list) => { const a = histAll(); if(list.length) a[cid] = list.slice(0,200); else delete a[cid]; try{ localStorage.setItem(HIST_KEY, JSON.stringify(a)); }catch(e){} };
+const histAdd = (cid, e) => histPut(cid, [{t: Date.now(), ...e}, ...histGet(cid)]);
+const histStar = cid => { const l = histGet(cid); if(l[0]){ l[0].star = (l[0].star||0) + 1; histPut(cid, l); } };
+const hhmm = t => new Date(t).toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'});
+const dayLabel = t => { const d = new Date(t), n = new Date(), y = new Date(n - 864e5), same = (a,b) => a.toDateString() === b.toDateString();
+  return same(d,n) ? 'วันนี้' : same(d,y) ? 'เมื่อวาน' : d.toLocaleDateString('th-TH', {weekday:'short', day:'numeric', month:'short'}); };
+function histRender(cid, recentEl, histEl){
+  const l = histGet(cid);
+  const todayL = l.filter(x => dayLabel(x.t) === 'วันนี้').slice(0, 6);
+  if(recentEl) recentEl.innerHTML = todayL.length ? `<span class="rr-h">🕘 ล่าสุด:</span>` + todayL.map(x => `<span class="rr">${x.k==='g'?'👥':''}${esc(x.k==='g' ? x.name : nameParts(x.name)[0])}${x.star?' ⭐':''}</span>`).join('') : '';
+  if(!histEl) return;
+  if(!l.length){ histEl.innerHTML = `<summary>🕘 ประวัติการสุ่ม</summary><p class="hint" style="margin:4px 0 10px">ยังไม่มีประวัติ — สุ่มแล้วจะบันทึกไว้ที่นี่ (เก็บในเครื่องนี้)</p>`; return; }
+  let html = '', cur = '';
+  for(const x of l.slice(0, 120)){ const d = dayLabel(x.t);
+    if(d !== cur){ html += (cur ? '</ul>' : '') + `<div class="rh-day">${d}</div><ul class="rh-list">`; cur = d; }
+    html += `<li><time>${hhmm(x.t)}</time><span title="${x.how==='wheel'?'วงล้อ':'สุ่มชื่อ'}">${x.k==='g'?'👥':x.how==='wheel'?'🎡':'🎲'}</span><span>${x.no ? esc(x.no) + '. ' : ''}${esc(x.name)}</span><span class="rh-star">${x.star ? '⭐ +' + x.star : ''}</span></li>`; }
+  const n = l.filter(x => dayLabel(x.t) === 'วันนี้').length;
+  histEl.innerHTML = `<summary>🕘 ประวัติการสุ่ม · วันนี้ ${n} ครั้ง</summary>${html}</ul><div class="rh-foot"><span class="hint">เก็บในเครื่องนี้ ${l.length} รายการล่าสุด</span><button type="button" class="btn sm" data-hclear>🗑 ล้างประวัติ</button></div>`;
+}
+function wireHist(cid, recentEl, histEl){
+  histEl.addEventListener('click', e => { if(!e.target.closest('[data-hclear]')) return; e.preventDefault(); if(!confirm('ล้างประวัติการสุ่มของห้องนี้ทั้งหมด?')) return; histPut(cid, []); histRender(cid, recentEl, histEl); });
+  histRender(cid, recentEl, histEl);
+  return () => histRender(cid, recentEl, histEl);
+}
+const pickOf = a => a[Math.floor(Math.random() * a.length)];
+
 // ── วงล้อสุ่ม (ใช้ทั้งสุ่มชื่อและสุ่มกลุ่ม) ──
 // opt: items() รายการที่อยู่ในวง · weight(x) ขนาดช่อง · label(x) ข้อความในช่อง · color(x,i) สีช่อง · tease() โหมดกวน · maxFs ขนาดอักษรสูงสุด
 function makeWheel(cv, say, opt){
@@ -1949,7 +2002,7 @@ function makeWheel(cv, say, opt){
       g.beginPath(); g.arc(bx, by, rim*.24, 0, Math.PI*2); g.fillStyle = (k + blink) % 2 ? '#FFF8D6' : '#FFD60A'; g.shadowColor = '#FFF3B0'; g.shadowBlur = 10; g.fill(); }
     g.shadowBlur = 0;
   };
-  const talk = (t, ms=1400) => { say.textContent = t; say.classList.add('on'); clearTimeout(talk.h); talk.h = setTimeout(()=>say.classList.remove('on'), ms); };
+  const talk = (t, ms=1400) => { if(Array.isArray(t)) t = pickOf(t); say.style.setProperty('--tilt', (Math.random()*8-4).toFixed(1)+'deg'); say.classList.remove('on'); void say.offsetWidth; say.textContent = t; say.classList.add('on'); clearTimeout(talk.h); talk.h = setTimeout(()=>say.classList.remove('on'), ms); };
   const animate = (from, to, ms, ease) => new Promise(res => {
     const t0 = performance.now(); let lastI = at(from);
     const step = now => {
@@ -1968,26 +2021,51 @@ function makeWheel(cv, say, opt){
     const tot = slices.reduce((a,x)=>a+(x.a1-x.a0),0); let r = Math.random()*tot, wi = 0;
     for(let i=0;i<slices.length;i++){ r -= (slices[i].a1-slices[i].a0); if(r<=0){ wi=i; break; } }
     const win = slices[wi], n = slices.length;
-    const roll = Math.random();
-    const plan = !opt.tease() || n < 2 ? 'none' : roll < .4 ? 'back' : roll < .75 ? 'creep' : roll < .88 ? 'double' : 'none';
+    const PLANS = ['back','creep','double','wobble','reverse','skip','shy','fakewin'];
+    const plan = !opt.tease() || n < 2 ? 'none' : Math.random() < .14 ? 'none' : pickOf(PLANS);
     const turns = 5 + Math.floor(Math.random()*3);
+    const prev = slices[(wi - 1 + n) % n], next = slices[(wi + 1) % n];
     if(plan === 'back'){            // เลยไปช่องถัดไป แล้วหมุนย้อนกลับ
-      const nb = slices[(wi - 1 + n) % n];
-      await animate(rot, rotFor(inside(nb, .5), rot, turns), 5200, outCubic);
-      talk('ได้แล้ว… เอ๊ะ?!', 1200); wheelSound('huh'); await wait(1100);
-      talk('⏪ หมุนกลับ~', 1300); await animate(rot, rotFor(inside(win, .5), rot, 0) - Math.PI*2, 1500, inOut);
+      await animate(rot, rotFor(inside(prev, .5), rot, turns), 5200, outCubic);
+      talk(['ได้แล้ว… เอ๊ะ?!','คนนี้แหละ! …มั้ง','หยุดแล้ว… หรือยังนะ?'], 1200); wheelSound('huh'); await wait(1100);
+      talk(['⏪ กลับไปหน่อยดีกว่า~','ถอยหลังนิดนึง 🙈','เดี๋ยว ๆ ย้อนกลับก่อน'], 1300); await animate(rot, rotFor(inside(win, .5), rot, 0) - Math.PI*2, 1500, inOut);
     } else if(plan === 'creep'){    // หยุดก่อนถึง แล้วค่อย ๆ คืบไป
-      const nb = slices[(wi + 1) % n];
-      await animate(rot, rotFor(inside(nb, .25), rot, turns), 5000, outCubic);
-      talk('จบแล้ว?', 1000); await wait(1200);
-      talk('ยังงง~ คืบไปอีกนิด 🐌', 1500); wheelSound('boing'); await animate(rot, rotFor(inside(win, .5), rot, 0), 2000, inOut);
+      await animate(rot, rotFor(inside(next, .25), rot, turns), 5000, outCubic);
+      talk(['จบแล้ว?','หยุดแล้วนะ~','ได้คนนี้…'], 1000); await wait(1200);
+      talk(['ยังงง~ คืบไปอีกนิด 🐌','ไปต่ออีกนิ๊ดดด','ไปต่อดีกว่า 👉'], 1500); wheelSound('boing'); await animate(rot, rotFor(inside(win, .5), rot, 0), 2000, inOut);
     } else if(plan === 'double'){   // ทำเป็นหยุด แล้วหมุนต่ออีกรอบ
       await animate(rot, rot + Math.PI*2*3 + Math.random(), 3200, outCubic);
-      talk('ล้อเล่น! หมุนต่อ 😜', 1300); wheelSound('boing'); await wait(700);
+      talk(['ล้อเล่น! หมุนต่อ 😜','ยังไม่พอ! อีกรอบ 🌀','เบา ๆ ไป ขอใหม่!'], 1300); wheelSound('boing'); await wait(700);
       await animate(rot, rotFor(inside(win, .3 + Math.random()*.4), rot, 3), 3800, outCubic);
+    } else if(plan === 'wobble'){   // หยุดตรงคนที่ได้ แต่ลังเล ถอยไปช่องก่อน แล้วกลับมา
+      await animate(rot, rotFor(inside(win, .5), rot, turns), 5000, outCubic);
+      talk(['อืม… ไม่แน่ใจ 🤔','คนนี้จริงเหรอ?'], 1100); wheelSound('huh'); await wait(1000);
+      talk(['กลับไปหน่อยดีกว่า ⏪','ถอยดีกว่า~'], 1100); await animate(rot, rotFor(inside(prev, .5), rot, 0) - Math.PI*2, 1100, inOut); await wait(600);
+      talk(['ไม่ดีกว่า ไปต่อดีกว่า 👉','เปลี่ยนใจแล้ว! ไปข้างหน้า'], 1300); wheelSound('boing'); await animate(rot, rotFor(inside(win, .5), rot, 0), 1200, inOut);
+    } else if(plan === 'reverse'){  // หมุนไปทางหนึ่ง แล้วเปลี่ยนใจหมุนกลับทาง
+      await animate(rot, rot + Math.PI*2*2.5, 2600, outCubic);
+      talk(['เปลี่ยนทาง! 🔄','หมุนกลับทางดีกว่า~','ทางนี้ไม่ดี ขอกลับด้าน'], 1300); wheelSound('boing'); await wait(500);
+      await animate(rot, rotFor(inside(win, .3 + Math.random()*.4), rot, 0) - Math.PI*2*3, 4200, outCubic);
+    } else if(plan === 'skip'){     // หยุดก่อนถึงสองช่อง แล้วกระโดดทีละช่อง
+      const nn = slices[(wi + 2) % n];
+      await animate(rot, rotFor(inside(nn, .5), rot, turns), 5000, outCubic);
+      talk(['ได้…','คนนี้!'], 800); await wait(900);
+      talk(['ไม่เอา! ไปต่อ 👉','ขยับอีกนิด~'], 900); wheelSound('boing'); await animate(rot, rotFor(inside(next, .5), rot, 0), 700, inOut); await wait(700);
+      talk(['อีกช่อง! 👉👉','ไปต่ออีก!','ยังไม่ใช่ 😝'], 1100); wheelSound('boing'); await animate(rot, rotFor(inside(win, .5), rot, 0), 700, inOut);
+    } else if(plan === 'shy'){      // ใกล้ถึงแล้วช้ามาก ๆ
+      await animate(rot, rotFor(inside(next, .9), rot, turns), 4600, outCubic);
+      talk(['ใกล้แล้ว… ใกล้แล้ว…','ลุ้น ๆ ๆ 😬'], 1500); await animate(rot, rotFor(inside(next, .15), rot, 0), 1700, p=>p);
+      talk(['ตึ๊ก… ตึ๊ก… 🫣','อีกนิ๊ดดด'], 1400); await animate(rot, rotFor(inside(win, .55), rot, 0), 2200, inOut);
+    } else if(plan === 'fakewin'){  // ทำเป็นประกาศคนอื่น แล้วแกล้งกลับมา
+      const other = slices[(wi + 1 + Math.floor(Math.random()*(n-1))) % n];
+      await animate(rot, rotFor(inside(other, .5), rot, turns), 5000, outCubic);
+      draw(slices.indexOf(other)); talk(['🎉 ยินดีด้วยยย…','ได้แล้ว! เย้!'], 1100); await wait(1200);
+      talk(['แป๊บ! ไม่ใช่ ๆ 😆','ล้อเล่นนน หมุนใหม่!','ขอแก้ตัวรอบนึง 🙏'], 1300); wheelSound('huh'); await wait(500);
+      await animate(rot, rotFor(inside(win, .3 + Math.random()*.4), rot, 2), 3200, outCubic);
     } else {
       await animate(rot, rotFor(inside(win, .2 + Math.random()*.6), rot, turns), 5200, outCubic);
     }
+    talk(['🎉 ได้แล้ว!','เย้! คนนี้เลย','✨ โชคดีนะ!','ตาคุณแล้ว! 🫵'], 1600);
     draw(wi); wheelSound('win');
     return win.s;
   }
@@ -2012,13 +2090,14 @@ function randomDialog(){
   openDialog(`<h2>🎲 สุ่มชื่อนักเรียน</h2>
     <div class="seg rand-mode" role="tablist"><button type="button" data-mode="names" role="tab">🎲 สุ่มชื่อ</button><button type="button" data-mode="wheel" role="tab">🎡 วงล้อ</button></div>
     <div class="wheel-wrap" id="wheelWrap" hidden><div class="wheel-stage"><canvas id="wheelCv" width="800" height="800" aria-label="วงล้อสุ่มชื่อ"></canvas><div class="wheel-ptr" aria-hidden="true"></div><div class="wheel-hub" aria-hidden="true">🎡</div><div class="wheel-say" id="wheelSay" aria-live="polite"></div></div></div>
-    <div class="rand" id="randBox" aria-live="polite"><div class="rand-name" id="randName">พร้อมไหม?</div><div class="rand-sub" id="randSub"></div></div>
+    <div class="rand" id="randBox" aria-live="polite"><div class="rand-name" id="randName">พร้อมไหม?</div><div class="rand-sub" id="randSub"></div><div class="rand-recent" id="randRecent"></div></div>
     <div class="wheel-opts" id="wheelOpts" hidden>
-      <label class="field-chk"><input type="checkbox" id="wheelTease" ${tease?'checked':''}> <span><b>โหมดกวน 😜</b> — วงล้อแกล้งหยุดผิดช่อง แล้วหมุนย้อนกลับ</span></label>
+      <label class="field-chk"><input type="checkbox" id="wheelTease" ${tease?'checked':''}> <span><b>โหมดกวน 😜</b> — วงล้อแกล้งหยุดผิดช่อง ถอยหลัง ไปต่อ เปลี่ยนทาง พร้อมคำพูดเด้งขึ้นมา</span></label>
       <details class="wheel-w"><summary>⚖️ ปรับขนาดช่อง (ช่องใหญ่ = โอกาสถูกสุ่มมากขึ้น)</summary><div id="wheelW"></div><button type="button" class="btn" id="wheelWReset" style="margin-top:8px">↺ ทุกคนเท่ากัน</button></details>
     </div>
     <label class="field-chk rand-opt"><input type="checkbox" id="randNoRep" ${noRepeat?'checked':''}> <span><b>ตัดคนที่ถูกสุ่มแล้วออก</b> — ไม่ให้ชื่อซ้ำจนกว่าจะครบทุกคน</span></label>
     <div class="rand-done" id="randDone"></div>
+    <details class="rand-hist" id="randHist"></details>
     <div class="dlg-foot"><button type="button" class="btn left" data-close>ปิด</button>${randBigBtn()}<button type="button" class="btn" id="randReset">↺ เริ่มใหม่</button><button type="button" class="btn" id="randGive" disabled>⭐ +1 คะแนน</button><button type="button" class="btn pri" id="randGo">สุ่มเลย</button></div>`,
     ()=>false);
   const $i = id => document.getElementById(id);
@@ -2051,8 +2130,10 @@ function randomDialog(){
   setMode(mode);
   wireRandBig(()=>info());
   fitName($i('randName'));
+  const histUp = wireHist(c.id, $i('randRecent'), $i('randHist'));
   const finish = s => {
     busy = false; picked = s; if(noRepeat){ done.add(s.id); randSave(key, done); }
+    histAdd(c.id, {k:'s', id:s.id, name:s.name, no:s.no, how:mode}); histUp();
     const box = $i('randBox'); $i('randName').textContent = nameParts(s.name)[0] || s.name; box.classList.add('win'); confetti(box);
     give.disabled = false; go.disabled = false; go.textContent = mode==='wheel' ? '🎡 หมุนอีกครั้ง' : 'สุ่มอีกครั้ง';
     document.querySelectorAll('.rand-mode button').forEach(b=>b.disabled=false); info();
@@ -2078,7 +2159,7 @@ function randomDialog(){
   $i('randNoRep').addEventListener('change', e=>{ noRepeat = e.target.checked; lsSet('scorebook.randNoRepeat', noRepeat?'1':'0'); picked=null; wh.layout(); info(); });
   reset.addEventListener('click', ()=>{ done = new Set(); randSave(key, done); picked = null; give.disabled = true; $i('randName').textContent = 'พร้อมไหม?'; $i('randBox').classList.remove('win'); go.textContent = mode==='wheel' ? '🎡 หมุนเลย' : 'สุ่มเลย'; wh.layout(); info(); });
   $i('randDone').addEventListener('click', e=>{ const b = e.target.closest('[data-back]'); if(!b) return; done.delete(b.dataset.back); randSave(key, done); if(!picked) wh.layout(); info(); });
-  give.addEventListener('click', ()=>{ if(picked){ closeDialog(); addBonus(picked.id, 1, 'สุ่มตอบคำถาม'); } });
+  give.addEventListener('click', ()=>{ if(picked){ histStar(c.id); closeDialog(); addBonus(picked.id, 1, 'สุ่มตอบคำถาม'); } });
 }
 
 // สุ่มกลุ่ม: ให้กลุ่มที่ถูกสุ่มตอบคำถาม/แสดงความคิดเห็น (สุ่มชื่อกลุ่ม หรือวงล้อกวน ๆ)
@@ -2105,13 +2186,14 @@ function randomGroupDialog(opt={}){
     ${sets.length>1?`<div class="field rg-set"><label for="rg_set">ชุดกลุ่ม</label><select class="ctl" id="rg_set">${sets.map(x=>`<option value="${x.id}" ${x===gs?'selected':''}>${esc(x.name)} (${x.groups.length} กลุ่ม)</option>`).join('')}</select></div>`:''}
     <div class="seg rand-mode" role="tablist"><button type="button" data-mode="names" role="tab">🎲 สุ่มกลุ่ม</button><button type="button" data-mode="wheel" role="tab">🎡 วงล้อเลขกลุ่ม</button></div>
     <div class="wheel-wrap" id="wheelWrap" hidden><div class="wheel-stage"><canvas id="wheelCv" width="800" height="800" aria-label="วงล้อสุ่มกลุ่ม"></canvas><div class="wheel-ptr" aria-hidden="true"></div><div class="wheel-hub" aria-hidden="true">👥</div><div class="wheel-say" id="wheelSay" aria-live="polite"></div></div></div>
-    <div class="rand-col"><div class="rand" id="randBox" aria-live="polite"><div class="rand-name" id="randName">พร้อมไหม?</div><div class="rand-sub" id="randSub"></div></div>
+    <div class="rand-col"><div class="rand" id="randBox" aria-live="polite"><div class="rand-name" id="randName">พร้อมไหม?</div><div class="rand-sub" id="randSub"></div><div class="rand-recent" id="randRecent"></div></div>
     <div class="rand-members" id="rgMembers"></div></div>
     <div class="wheel-opts" id="wheelOpts" hidden>
-      <label class="field-chk"><input type="checkbox" id="wheelTease" ${tease?'checked':''}> <span><b>โหมดกวน 😜</b> — วงล้อแกล้งหยุดผิดกลุ่ม แล้วหมุนย้อนกลับ</span></label>
+      <label class="field-chk"><input type="checkbox" id="wheelTease" ${tease?'checked':''}> <span><b>โหมดกวน 😜</b> — วงล้อแกล้งหยุดผิดกลุ่ม ถอยหลัง ไปต่อ เปลี่ยนทาง พร้อมคำพูดเด้งขึ้นมา</span></label>
       <details class="wheel-w"><summary>⚖️ ปรับขนาดช่อง (ช่องใหญ่ = โอกาสถูกสุ่มมากขึ้น)</summary><div id="wheelW"></div><button type="button" class="btn" id="wheelWReset" style="margin-top:8px">↺ ทุกกลุ่มเท่ากัน</button></details>
     </div>
     <div class="rand-done" id="randDone"></div>
+    <details class="rand-hist" id="randHist"></details>
     <div class="dlg-foot"><button type="button" class="btn left" data-close>ปิด</button>${randBigBtn()}<button type="button" class="btn" id="randReset">↺ เริ่มใหม่</button><button type="button" class="btn" id="randPres" disabled>🎤 ให้คะแนนนำเสนอ</button><button type="button" class="btn" id="randGive" disabled>⭐ +1 ทั้งกลุ่ม</button><button type="button" class="btn pri" id="randGo">สุ่มกลุ่ม</button></div>`,
     ()=>false);
   const $i = id => document.getElementById(id);
@@ -2149,8 +2231,10 @@ function randomGroupDialog(opt={}){
   wireRandBig(()=>info());
   fitName($i('randName'));
   const lock = on => { document.querySelectorAll('.rand-mode button').forEach(b=>b.disabled=on); const sel = $i('rg_set'); if(sel) sel.disabled = on; };
+  const histUp = wireHist(c.id, $i('randRecent'), $i('randHist'));
   const finish = g => {
     busy = false; picked = g; done.add(g.id); randSave(key, done);
+    histAdd(c.id, {k:'g', id:g.id, name:g.name, how:mode}); histUp();
     const box = $i('randBox'); $i('randName').textContent = g.name; box.classList.add('win'); if(mode==='wheel') confetti(box);
     $i('randSub').textContent = `${g.members.length} คน · ตอบคำถาม / แสดงความคิดเห็น`;
     give.disabled = false; $i('randPres').disabled = false; go.disabled = false; go.textContent = goLabel(true); lock(false); info();
@@ -2177,6 +2261,7 @@ function randomGroupDialog(opt={}){
   $i('randDone').addEventListener('click', e=>{ const b = e.target.closest('[data-back]'); if(!b || busy) return; done.delete(b.dataset.back); randSave(key, done); if(!picked) wh.layout(); info(); });
   give.addEventListener('click', ()=>{
     if(!picked) return;
+    histStar(c.id);
     const ids = new Set(), ts = Date.now();
     picked.members.forEach((sid,i)=>{ const b={id:uid(), sid, pts:1, reason:'สุ่มกลุ่มตอบคำถาม ('+picked.name+')', date:today(), ts:ts+i}; ids.add(b.id); c.bonus.push(b); });
     closeDialog(); save(); render();
