@@ -131,7 +131,9 @@ table.grid{border-collapse:separate;border-spacing:0;width:100%;font-size:14.5px
 .name-btn:hover{color:var(--brand);text-decoration:underline;text-underline-offset:3px}
 .task-h{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;padding:3px 8px;border-radius:9px;color:var(--text);min-width:76px;max-width:130px;margin:auto;transition:background .15s,transform .15s var(--ease)}
 .task-h:hover{background:var(--brand-soft);transform:translateY(-1px)}
-.task-h b{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.task-h b{font-weight:600;font-size:13px;line-height:1.35;max-width:140px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;text-align:center}
+.task-h{max-width:150px}
+.task-h .ext-tag{display:inline-block;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:99px;background:color-mix(in srgb,#2F8CFF 14%,var(--surface));color:#2F8CFF;margin-bottom:1px}
 .task-h small{color:var(--muted);font-weight:500;font-size:11.5px}
 .cat-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
 .cell{width:100%;min-width:64px;height:40px;border:0;background:transparent;text-align:center;font-variant-numeric:tabular-nums;font-size:15px;outline:none;transition:background .12s,box-shadow .12s}
@@ -707,6 +709,7 @@ li.r1{--m1:#FFE98F;--m2:#F5B400;--mc:#F5B400}li.r2{--m1:#F3F5FA;--m2:#B4BFD0;--m
 @media (prefers-reduced-motion:reduce){.rk-stage *,.rk-stage *::before,.rk-stage *::after,.rk-list li,.rk-list li::after,.rk-track i{animation:none!important}}
 
 nav.tabs button:hover{color:var(--tc)}
+nav.tabs button[aria-selected="true"],nav.tabs button[aria-selected="true"]:hover{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.18)}
 /* ตาราง: หัวตารางอ่านง่ายขึ้น แถวสลับสีอ่อน */
 .grid thead th{background:color-mix(in srgb,var(--brand) 7%,var(--surface));color:var(--text)}
 .grid tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--brand) 2.5%,var(--surface))}
@@ -719,7 +722,7 @@ nav.tabs button:hover{color:var(--tc)}
 .stat:nth-child(4n+4)::after{background:linear-gradient(90deg,#E8467A,#FF7AA2)}
 .stat::after{height:4px;opacity:1}
 @media (max-width:700px){
-  nav.tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--tc) 13%,var(--surface));color:var(--tc);box-shadow:none}
+  nav.tabs button[aria-selected="true"],nav.tabs button[aria-selected="true"]:hover{background:color-mix(in srgb,var(--tc) 13%,var(--surface));color:var(--tc);box-shadow:none;text-shadow:none}
   .home-link{width:34px;height:34px;border-radius:11px;font-size:15px}
   header.top .logo{display:none}
 }
@@ -1202,7 +1205,7 @@ function viewScores(v, c){
   <table class="grid" id="scoreGrid">
     <thead><tr>
       <th class="c-no">ที่</th><th class="c-name" style="text-align:left">ชื่อ-สกุล</th>
-      ${c.tasks.map(t=>`<th><button class="task-h" data-task="${t.id}" title="แก้ไขงาน"><b><span class="cat-dot" style="background:${CATS[t.cat]?.color||'#999'}"></span>${t.group?'👥 ':''}${esc(t.name)}</b><small>เต็ม ${fmt(+t.max)}${t.group?' · '+esc(setOf(c,t)?.name||'กลุ่ม'):''}</small></button></th>`).join('')}
+      ${c.tasks.map(t=>`<th><button class="task-h" data-task="${t.id}" title="${esc(t.name)} — กดเพื่อแก้ไขงาน">${t.ext?`<span class="ext-tag">${/^exam-/.test(t.ext)?'📝 สอบออนไลน์':'📄 สอบกระดาษ'}</span>`:''}<b><span class="cat-dot" style="background:${CATS[t.cat]?.color||'#999'}"></span>${t.group?'👥 ':''}${esc(t.name)}</b><small>เต็ม ${fmt(+t.max)}${t.group?' · '+esc(setOf(c,t)?.name||'กลุ่ม'):''}</small></button></th>`).join('')}
       <th>เสริม</th><th>รวม<br><small>/${fmt(max)}</small></th><th>%</th><th>เกรด</th>
     </tr></thead>
     <tbody>
