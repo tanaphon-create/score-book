@@ -2714,6 +2714,42 @@ const IMG_THEMES = {
   sunset:{name:'พระอาทิตย์ตก', dark:false, bg:'#fdeff2', card:'#ffffff', head2:'#fdf3f5', ink:'#2b1420', muted:'#86606e', line:'#f4dfe5', zebra:'#fff8f9', head:['#f97316','#ec4899','#8b5cf6'], accent:'#e0457f'},
   night: {name:'กลางคืน',   dark:true,  bg:'#090b1a', card:'#12152b', head2:'#1a1e3a', ink:'#eceefb', muted:'#8e96bd', line:'#262b4c', zebra:'#161a33', head:['#6d5dfc','#c084fc','#22d3ee'], accent:'#8b7dff'}
 };
+const FEST_IMG = {
+  christmas:  {name:'คริสต์มาส', dark:false, bg:'#fbf1ef', card:'#ffffff', head2:'#fbefed', ink:'#2a1515', muted:'#80605c', line:'#f0dcd8', zebra:'#fff8f6', head:['#9f1239','#dc2626','#15803d'], accent:'#b91c1c', emoji:['🎄','⛄','🎁','🔔','⭐'], deco:'snow', greet:'Merry Christmas · สุขสันต์วันคริสต์มาส'},
+  loykrathong:{name:'ลอยกระทง', dark:true,  bg:'#120f33', card:'#1b1846', head2:'#241f5a', ink:'#f3eeff', muted:'#b6abe0', line:'#2f2a6b', zebra:'#1f1b50', head:['#4a3787','#d9468f','#f59e0b'], accent:'#ffb347', emoji:['🪷','🌕','🏮','✨'], deco:'glow', greet:'สุขสันต์วันลอยกระทง'},
+  summer:     {name:'ฤดูร้อน', dark:false, bg:'#fff7e3', card:'#ffffff', head2:'#fff3dc', ink:'#2b1d0a', muted:'#8a6a3c', line:'#f3e3c0', zebra:'#fffbf0', head:['#f59e0b','#f43f5e','#16a34a'], accent:'#ea580c', emoji:['☀️','🍉','🍦','🏖️'], deco:'sun', greet:'ฤดูร้อนแสนสดใส'},
+  night:      {name:'กลางคืน', dark:true, bg:'#090b1a', card:'#12152b', head2:'#1a1e3a', ink:'#eceefb', muted:'#8e96bd', line:'#262b4c', zebra:'#161a33', head:['#312e81','#6d5dfc','#22d3ee'], accent:'#a5b4fc', emoji:['🌙','✨','⭐'], deco:'stars', greet:'ราตรีสวัสดิ์'},
+  rain:       {name:'ฝนพรำ', dark:false, bg:'#eaf2f7', card:'#ffffff', head2:'#eef5f9', ink:'#10212d', muted:'#5b7383', line:'#d8e6ee', zebra:'#f5f9fb', head:['#334155','#0284c7','#38bdf8'], accent:'#0369a1', emoji:['☔','🌧️','💧'], deco:'rain', greet:'หน้าฝนพกร่มด้วยนะ'},
+  war:        {name:'สงคราม', dark:false, bg:'#f1ece1', card:'#fffdf8', head2:'#f3eee3', ink:'#2a241a', muted:'#7a6d58', line:'#e3d9c6', zebra:'#faf6ee', head:['#44403c','#78350f','#57534e'], accent:'#92400e', emoji:['⚔️','🛡️','🏰'], deco:'', greet:''},
+  mono:       {name:'ขาวดำ', dark:false, bg:'#f2f2f3', card:'#ffffff', head2:'#f2f2f3', ink:'#111113', muted:'#6b6b73', line:'#e2e2e6', zebra:'#f8f8f9', head:['#18181b','#3f3f46','#71717a'], accent:'#18181b', emoji:['🎬'], deco:'', greet:''},
+  plain:      {name:'เรียบง่าย', dark:false, bg:'#f4f5fb', card:'#ffffff', head2:'#f1f2fb', ink:'#151930', muted:'#68709a', line:'#e4e7f3', zebra:'#f8f9fd', head:['#6366f1','#8b5cf6','#a78bfa'], accent:'#6366f1', emoji:['🤍'], deco:'', greet:''}
+};
+const festNow = () => { const f = window.GCFest?.get?.().active; return f && FEST_IMG[f] ? f : null; };
+const imgTheme = k => (k==='fest' && festNow()) ? {...FEST_IMG[festNow()], fest:festNow()} : (IMG_THEMES[k] || IMG_THEMES.violet);
+// ลวดลายเทศกาลบนพื้นหลัง (สุ่มแบบคงที่ ทุกครั้งได้ภาพเดิม)
+function festDeco(g, T, W, H, sc=1){
+  if(!T.fest) return;
+  let sd = 7; const rnd = () => ((sd = sd*16807 % 2147483647) / 2147483647);
+  const n = Math.round(W*H/(160*160*sc*sc));
+  g.save();
+  for(let i=0;i<n;i++){
+    const x = rnd()*W, y = rnd()*H, r = (2+rnd()*5)*sc;
+    if(T.deco==='snow'){ g.fillStyle = `rgba(190,210,235,${.35+rnd()*.4})`; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); }
+    else if(T.deco==='stars' || T.deco==='glow'){ g.fillStyle = T.deco==='glow' ? `rgba(255,200,110,${.25+rnd()*.5})` : `rgba(255,255,255,${.3+rnd()*.6})`; g.beginPath(); g.arc(x,y,r*.55,0,7); g.fill(); }
+    else if(T.deco==='rain'){ g.strokeStyle = `rgba(56,140,200,${.2+rnd()*.25})`; g.lineWidth = 1.6*sc; g.beginPath(); g.moveTo(x,y); g.lineTo(x-5*sc,y+18*sc); g.stroke(); }
+    else if(T.deco==='sun'){ g.fillStyle = `rgba(251,191,36,${.18+rnd()*.25})`; g.beginPath(); g.arc(x,y,r*.8,0,7); g.fill(); }
+  }
+  // อีโมจิประจำเทศกาลจาง ๆ กระจายรอบขอบ
+  const em = T.emoji || [], m = Math.max(6, Math.round((W+H)/(260*sc)));
+  g.globalAlpha = T.dark ? .5 : .38; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for(let i=0;i<m;i++){
+    const t = i/m, side = i%4, sz = (26+rnd()*22)*sc, j = (rnd()-.5)*40*sc;
+    const x = side===0 ? W*t*1.0 + j : side===1 ? W - 26*sc + j*.3 : side===2 ? W*(1-t) + j : 26*sc + j*.3;
+    const y = side===0 ? 24*sc + Math.abs(j)*.4 : side===1 ? H*t + j : side===2 ? H - 24*sc - Math.abs(j)*.4 : H*(1-t) + j;
+    g.font = `${sz}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.fillText(em[i % em.length], x, y);
+  }
+  g.restore();
+}
 const IMG_ST = {
   light:{ok:['#12a150','#e3f7ea'], bad:['#e11d48','#fde8ee'], warn:['#c26a05','#fdf2df'], info:['#0284c7','#e2f3fc']},
   dark: {ok:['#4ade80','#12301f'], bad:['#fb7185','#3a1622'], warn:['#fbbf24','#382b10'], info:['#38bdf8','#102d44']}
@@ -2726,7 +2762,7 @@ async function buildSummaryImages(c, o){
   const FONT = 'Anuphan, "Noto Sans Thai", system-ui, sans-serif', S = 2;
   const font = (w,s) => `${w} ${s}px ${FONT}`;
   try{ await Promise.all([400,500,600,700].map(w=>document.fonts.load(`${w} 24px Anuphan`, 'กขคabc123'))); }catch(e){}
-  const T = IMG_THEMES[o.theme] || IMG_THEMES.violet, ST = IMG_ST[T.dark?'dark':'light'];
+  const T = imgTheme(o.theme), ST = IMG_ST[T.dark?'dark':'light'];
   const tasks = c.tasks.filter(t=>o.tasks.includes(t.id));
   const all = sortedStudents(c), stats = new Map(all.map(s=>[s.id, statOf(c,s)]));
   let list = [...all];
@@ -2774,6 +2810,7 @@ async function buildSummaryImages(c, o){
       const r = Math.max(W,H)*.5, gr = g.createRadialGradient(W*fx,H*fy,0,W*fx,H*fy,r);
       gr.addColorStop(0,hexA(col,a)); gr.addColorStop(1,hexA(col,0)); g.fillStyle=gr; g.fillRect(0,0,W,H);
     });
+    festDeco(g, T, W, H, 1);
 
     // แถบหัว
     const hx=TX, hy=40, hw=tableW, hh=HB-60;
@@ -2781,6 +2818,12 @@ async function buildSummaryImages(c, o){
     g.save(); rrect(g,hx,hy,hw,hh,30); g.fillStyle=hg; g.fill(); g.clip();
     g.fillStyle='rgba(255,255,255,.10)'; g.beginPath(); g.arc(hx+hw-60,hy-30,170,0,7); g.fill();
     g.fillStyle='rgba(255,255,255,.07)'; g.beginPath(); g.arc(hx+hw-250,hy+hh+40,130,0,7); g.fill();
+    if(T.fest){   // แถบหัวธีมเทศกาล: จุดหิมะ/ดาว + อีโมจิแถวขวาล่าง
+      let sd2 = 3; const r2 = () => ((sd2 = sd2*16807 % 2147483647) / 2147483647);
+      for(let i=0;i<40;i++){ g.fillStyle = `rgba(255,255,255,${.12+r2()*.3})`; g.beginPath(); g.arc(hx+r2()*hw, hy+r2()*hh, 1.5+r2()*3.5, 0, 7); g.fill(); }
+      g.font = '40px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign='right'; g.textBaseline='middle';
+      g.fillText(T.emoji.slice(0,4).join(' '), hx+hw-36, hy+hh-52);
+    }
     g.restore();
     text(c.name, hx+40, hy+58, font(700,46), '#fff', 'left', hw-420);
     text([c.subject||'สรุปผลการเรียน', o.teacher?'ครูผู้สอน '+o.teacher.replace(/^ครู\s*/,''):''].filter(Boolean).join('   ·   '), hx+40, hy+104, font(500,24), 'rgba(255,255,255,.88)', 'left', hw-420);
@@ -2869,7 +2912,7 @@ async function buildSummaryImages(c, o){
     const parts = []; if(tasks.length<c.tasks.length) parts.push('คะแนนรวม/ร้อยละ/เกรด คำนวณจากทุกงาน (แสดงเฉพาะงานที่เลือก)');
     parts.push('เกรด 4 = 80%+  ·  มาเรียนต่ำกว่า 80% = เสี่ยง มส  ·  ตัวเลขสีแดง = ต่ำกว่าครึ่งของคะแนนเต็ม');
     text(parts.join('   ·   '), TX, ny, font(400,17), T.muted, 'left', tableW-300);
-    text('สมุดคะแนนรายห้อง', TX+tableW, ny, font(600,18), T.accent, 'right');
+    text(T.greet ? `${T.emoji[0]} ${T.greet}` : 'สมุดคะแนนรายห้อง', TX+tableW, ny, font(600,18), T.accent, 'right');
     out.push(cv);
   }
   return out;
@@ -2886,13 +2929,14 @@ function pdfPage(img, T, i, n, cls, teacher){
   blob(W*0.04,H*0.06,W*0.32,T.head[0]); blob(W*0.97,H*0.2,W*0.26,T.head[2]); blob(W*0.85,H*1.02,W*0.34,T.head[1]);
   const band = g.createLinearGradient(0,0,W,0); band.addColorStop(0,T.head[0]); band.addColorStop(.55,T.head[1]); band.addColorStop(1,T.head[2]);
   g.fillStyle = band; g.fillRect(0,0,W,6*k); g.fillRect(0,H-4*k,W,4*k);
+  festDeco(g, T, W, H, k/1.6);
   // หัวกระดาษ
   const m = 30*k; g.textBaseline = 'alphabetic';
   g.fillStyle = T.accent; g.font = F(700,15*k); g.fillText('สรุปผลการเรียน', m, m+6*k);
   g.fillStyle = T.muted; g.font = F(500,9.5*k);
   g.fillText([cls.name, cls.subject, teacher].filter(Boolean).join('  ·  '), m, m+20*k);
   g.textAlign = 'right'; g.fillText(new Date().toLocaleDateString('th-TH',{dateStyle:'long'}), W-m, m+6*k);
-  g.fillStyle = T.accent; g.font = F(700,9*k); g.fillText('Ghost Class · สมุดคะแนน', W-m, m+20*k); g.textAlign = 'left';
+  g.fillStyle = T.accent; g.font = F(700,9*k); g.fillText(T.greet ? `${T.emoji[0]} ${T.greet} · Ghost Class` : 'Ghost Class · สมุดคะแนน', W-m, m+20*k); g.textAlign = 'left';
   // รูปตาราง (ย่อให้พอดี) + การ์ด/เงา
   const top = m+32*k, bot = H-m, aw = W-2*m, ah = bot-top, sc = Math.min(aw/img.width, ah/img.height), iw = img.width*sc, ih = img.height*sc, ix = (W-iw)/2, iy = top;
   g.save(); g.shadowColor = 'rgba(10,10,40,.22)'; g.shadowBlur = 14*k; g.shadowOffsetY = 4*k; g.fillStyle = T.card;
@@ -2936,13 +2980,15 @@ function imageExportDialog(){
   const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   let fmtX = localStorage.getItem('scorebook.imgfmt') === 'pdf' ? 'pdf' : 'png', pdfFile = null, pdfUrl = '';
   let cls = C(), pages = [], files = [], urls = [], seq = 0, theme = localStorage.getItem('scorebook.imgtheme') || 'violet';
-  if(!IMG_THEMES[theme]) theme = 'violet';
+  if(festNow() && !localStorage.getItem('scorebook.imgtheme.picked')) theme = 'fest';   // มีเทศกาล → ใช้ธีมเทศกาลก่อน
+  if(theme==='fest' && !festNow()) theme = 'violet';
+  if(theme!=='fest' && !IMG_THEMES[theme]) theme = 'violet';
   let teacherName = (()=>{ try{ const v = localStorage.getItem('scorebook.teacher'); return v===null ? 'ครูธนพล' : v; }catch(e){ return 'ครูธนพล'; } })();
   const html = () => `<h2>ส่งออกสรุปเป็นรูปภาพ / PDF</h2>
     <div class="field"><label>ชนิดไฟล์</label><div class="im-sw im-fmt">${[['png','🖼','รูปภาพ PNG','ส่ง LINE/โพสต์'],['pdf','📄','PDF (A4)','พิมพ์/ส่งเป็นเอกสาร']].map(([k,i,t,h])=>`<button type="button" class="im-swb" data-fmt="${k}" aria-pressed="${k===fmtX}"><i>${i}</i><span>${t}<br><small class="hint">${h}</small></span></button>`).join('')}</div></div>
     <div class="field"><label for="im_cls">ห้องเรียน</label><select class="ctl" id="im_cls">${S.classes.map(k=>`<option value="${k.id}" ${k.id===cls.id?'selected':''}>${esc(k.name)}${k.subject?' · '+esc(k.subject):''}</option>`).join('')}</select></div>
     <div class="field"><label for="im_teacher">ชื่อครูผู้สอน <span class="hint">(แสดงใต้ชื่อห้อง · เว้นว่างถ้าไม่ต้องการ)</span></label><input class="ctl" id="im_teacher" maxlength="60" value="${esc(teacherName)}" placeholder="เช่น ครูสมชาย ใจดี"></div>
-    <div class="field"><label>ธีมสี</label><div class="im-sw">${Object.entries(IMG_THEMES).map(([k,v])=>`<button type="button" class="im-swb" data-imtheme="${k}" aria-pressed="${k===theme}" title="${v.name}"><i style="background:linear-gradient(135deg,${v.head[0]},${v.head[1]} 55%,${v.head[2]})"></i><span>${v.name}</span></button>`).join('')}</div></div>
+    <div class="field"><label>ธีมสี</label><div class="im-sw">${festNow() ? (()=>{ const F = FEST_IMG[festNow()]; return `<button type="button" class="im-swb im-fest" data-imtheme="fest" aria-pressed="${theme==='fest'}" title="ตามเทศกาลของเว็บ"><i style="background:linear-gradient(135deg,${F.head[0]},${F.head[1]} 55%,${F.head[2]});display:grid;place-items:center;font-style:normal;font-size:18px">${F.emoji[0]}</i><span>ตามเทศกาลเว็บ<br><small class="hint">${F.name}</small></span></button>`; })() : ''}${Object.entries(IMG_THEMES).map(([k,v])=>`<button type="button" class="im-swb" data-imtheme="${k}" aria-pressed="${k===theme}" title="${v.name}"><i style="background:linear-gradient(135deg,${v.head[0]},${v.head[1]} 55%,${v.head[2]})"></i><span>${v.name}</span></button>`).join('')}</div></div>
     <div class="field"><label>แสดงในรูป</label><div class="im-chk">
       <label><input type="checkbox" id="im_sum" checked> คะแนนรวม · ร้อยละ · เกรด</label>
       <label><input type="checkbox" id="im_att" checked> เวลาเรียน (มา% · ขาด/ลา/สาย)</label>
@@ -2971,7 +3017,7 @@ function imageExportDialog(){
       files = bl.map((b,i)=>new File([b], fileName(i), {type:'image/png'}));
       urls = bl.map(b=>URL.createObjectURL(b));
       if(pdfUrl) URL.revokeObjectURL(pdfUrl);
-      const o = opts(), pb = await makePdf(pg, IMG_THEMES[theme] || IMG_THEMES.violet, cls, o.teacher); if(my!==seq) return;
+      const o = opts(), pb = await makePdf(pg, imgTheme(theme), cls, o.teacher); if(my!==seq) return;
       pdfFile = new File([pb], fileName(0).replace(/(-1)?\.png$/, '.pdf'), {type:'application/pdf'}); pdfUrl = URL.createObjectURL(pb);
       // ใช้ <img> แทน canvas → มือถือกดค้างที่รูปแล้ว "บันทึกรูปภาพ" ได้เสมอ (แม้ในแอป LINE/Facebook)
       prev.innerHTML = urls.map((u,i)=>`<img src="${u}" alt="สรุปคะแนน รูปที่ ${i+1}" class="im-img">`).join('');
@@ -2994,7 +3040,7 @@ function imageExportDialog(){
     refresh();
   };
   root.onclick = async e=>{
-    const th = e.target.closest('[data-imtheme]'); if(th){ theme = th.dataset.imtheme; try{ localStorage.setItem('scorebook.imgtheme', theme); }catch(_){}
+    const th = e.target.closest('[data-imtheme]'); if(th){ theme = th.dataset.imtheme; try{ localStorage.setItem('scorebook.imgtheme', theme); localStorage.setItem('scorebook.imgtheme.picked', '1'); }catch(_){}
       root.querySelectorAll('[data-imtheme]').forEach(b=>b.setAttribute('aria-pressed', b===th)); refresh(); return; }
     if(e.target.id==='im_all' || e.target.id==='im_none'){ e.preventDefault(); root.querySelectorAll('#im_tasks [data-tk]').forEach(x=>x.checked = e.target.id==='im_all'); refresh(); return; }
     const fb = e.target.closest('[data-fmt]'); if(fb){ setFmt(fb.dataset.fmt); return; }
