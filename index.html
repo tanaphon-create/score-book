@@ -2725,6 +2725,7 @@ const FEST_IMG = {
   thai:       {name:'ผ้าไทย ชุดไทย', dark:false, bg:'#fbf1e2', card:'#fffdf8', head2:'#fbefdc', ink:'#3a1424', muted:'#86606a', line:'#efdcc4', zebra:'#fff8ee', head:['#8E1B3A','#C2185B','#D4A017'], accent:'#9B1B4A', emoji:['🏵️','🌸','🙏','🌼'], deco:'thai', greet:'สวัสดีค่ะ · ร่วมใส่ผ้าไทย'},
   plain:      {name:'เรียบง่าย', dark:false, bg:'#f4f5fb', card:'#ffffff', head2:'#f1f2fb', ink:'#151930', muted:'#68709a', line:'#e4e7f3', zebra:'#f8f9fd', head:['#6366f1','#8b5cf6','#a78bfa'], accent:'#6366f1', emoji:['🤍'], deco:'', greet:''}
 };
+IMG_THEMES.thai = {...FEST_IMG.thai, fest:'thai', name:'ผ้าไทย', sw:'🏵️'};
 const festNow = () => { const f = window.GCFest?.get?.().active; return f && FEST_IMG[f] ? f : null; };
 const imgTheme = k => (k==='fest' && festNow()) ? {...FEST_IMG[festNow()], fest:festNow()} : (IMG_THEMES[k] || IMG_THEMES.violet);
 // ลวดลายเทศกาลบนพื้นหลัง (สุ่มแบบคงที่ ทุกครั้งได้ภาพเดิม)
@@ -2749,6 +2750,26 @@ function festDeco(g, T, W, H, sc=1){
     const x = side===0 ? W*t*1.0 + j : side===1 ? W - 26*sc + j*.3 : side===2 ? W*(1-t) + j : 26*sc + j*.3;
     const y = side===0 ? 24*sc + Math.abs(j)*.4 : side===1 ? H*t + j : side===2 ? H - 24*sc - Math.abs(j)*.4 : H*(1-t) + j;
     g.font = `${sz}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.fillText(em[i % em.length], x, y);
+  }
+  g.restore();
+}
+function thaiBand(g, x, y, w, h){
+  g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip();
+  const a = h*.62, b = h-a;
+  g.fillStyle = '#8E1B3A'; g.fillRect(x,y,w,a);
+  g.fillStyle = '#2B2F7A'; g.fillRect(x,y+a,w,b);
+  g.fillStyle = '#D4A017'; [y+a*.08, y+a*.86].forEach(yy=>g.fillRect(x,yy,w,Math.max(1,a*.06))); g.fillRect(x,y+a-Math.max(1,h*.03),w,Math.max(1,h*.06));
+  const st = a*.9;
+  for(let cx = x + st/2; cx < x + w + st; cx += st){
+    const cy = y + a*.47, r = a*.3;
+    g.fillStyle = '#D4A017'; g.beginPath(); g.moveTo(cx,cy-r); g.lineTo(cx+r,cy); g.lineTo(cx,cy+r); g.lineTo(cx-r,cy); g.closePath(); g.fill();
+    g.fillStyle = '#1C8C84'; g.beginPath(); g.moveTo(cx,cy-r*.5); g.lineTo(cx+r*.5,cy); g.lineTo(cx,cy+r*.5); g.lineTo(cx-r*.5,cy); g.closePath(); g.fill();
+    g.fillStyle = '#FF8FB1'; g.beginPath(); g.arc(cx,cy,r*.16,0,7); g.fill();
+    g.fillStyle = '#F7C948'; g.beginPath(); g.arc(cx+st/2,cy,r*.14,0,7); g.fill();
+    // ฟันปลาทอง + ข้าวหลามตัดชมพูแถบกรมท่า
+    const ty = y+a+b*.12, tw = st/2;
+    g.fillStyle = '#D4A017'; [cx-tw/2, cx+tw/2].forEach(tx=>{ g.beginPath(); g.moveTo(tx-tw/2,ty); g.lineTo(tx+tw/2,ty); g.lineTo(tx,ty+b*.42); g.closePath(); g.fill(); });
+    g.fillStyle = '#E8457A'; const dy = y+a+b*.74, dr = b*.16; g.beginPath(); g.moveTo(cx,dy-dr); g.lineTo(cx+dr,dy); g.lineTo(cx,dy+dr); g.lineTo(cx-dr,dy); g.closePath(); g.fill();
   }
   g.restore();
 }
@@ -2813,6 +2834,7 @@ async function buildSummaryImages(c, o){
       gr.addColorStop(0,hexA(col,a)); gr.addColorStop(1,hexA(col,0)); g.fillStyle=gr; g.fillRect(0,0,W,H);
     });
     festDeco(g, T, W, H, 1);
+    if(T.deco==='thai'){ thaiBand(g, 0, 0, W, 26); thaiBand(g, 0, H-34, W, 34); }
 
     // แถบหัว
     const hx=TX, hy=40, hw=tableW, hh=HB-60;
@@ -2825,6 +2847,7 @@ async function buildSummaryImages(c, o){
       for(let i=0;i<40;i++){ g.fillStyle = `rgba(255,255,255,${.12+r2()*.3})`; g.beginPath(); g.arc(hx+r2()*hw, hy+r2()*hh, 1.5+r2()*3.5, 0, 7); g.fill(); }
       g.font = '40px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign='right'; g.textBaseline='middle';
       g.fillText(T.emoji.slice(0,4).join(' '), hx+hw-36, hy+hh-52);
+      if(T.deco==='thai') thaiBand(g, hx, hy+hh-22, hw, 22);
     }
     g.restore();
     text(c.name, hx+40, hy+58, font(700,46), '#fff', 'left', hw-420);
@@ -2932,8 +2955,9 @@ function pdfPage(img, T, i, n, cls, teacher){
   const band = g.createLinearGradient(0,0,W,0); band.addColorStop(0,T.head[0]); band.addColorStop(.55,T.head[1]); band.addColorStop(1,T.head[2]);
   g.fillStyle = band; g.fillRect(0,0,W,6*k); g.fillRect(0,H-4*k,W,4*k);
   festDeco(g, T, W, H, k/1.6);
+  if(T.deco==='thai'){ thaiBand(g, 0, 0, W, 12*k); thaiBand(g, 0, H-14*k, W, 14*k); }
   // หัวกระดาษ
-  const m = 30*k; g.textBaseline = 'alphabetic';
+  const m = (T.deco==='thai' ? 36 : 30)*k; g.textBaseline = 'alphabetic';
   g.fillStyle = T.accent; g.font = F(700,15*k); g.fillText('สรุปผลการเรียน', m, m+6*k);
   g.fillStyle = T.muted; g.font = F(500,9.5*k);
   g.fillText([cls.name, cls.subject, teacher].filter(Boolean).join('  ·  '), m, m+20*k);
@@ -2945,7 +2969,7 @@ function pdfPage(img, T, i, n, cls, teacher){
   g.beginPath(); g.roundRect ? g.roundRect(ix,iy,iw,ih,10*k) : g.rect(ix,iy,iw,ih); g.fill(); g.restore();
   g.save(); g.beginPath(); g.roundRect ? g.roundRect(ix,iy,iw,ih,10*k) : g.rect(ix,iy,iw,ih); g.clip(); g.drawImage(img, ix, iy, iw, ih); g.restore();
   // ท้ายกระดาษ
-  g.fillStyle = T.muted; g.font = F(500,8*k); g.textAlign = 'center'; if(n>1) g.fillText(`หน้า ${i+1} / ${n}`, W/2, H-12*k);
+  g.fillStyle = T.muted; g.font = F(500,8*k); g.textAlign = 'center'; if(n>1) g.fillText(`หน้า ${i+1} / ${n}`, W/2, H-(T.deco==='thai'?20:12)*k);
   return {cv, PW, PH};
 }
 async function makePdf(canvases, T, cls, teacher){
@@ -2990,7 +3014,7 @@ function imageExportDialog(){
     <div class="field"><label>ชนิดไฟล์</label><div class="im-sw im-fmt">${[['png','🖼','รูปภาพ PNG','ส่ง LINE/โพสต์'],['pdf','📄','PDF (A4)','พิมพ์/ส่งเป็นเอกสาร']].map(([k,i,t,h])=>`<button type="button" class="im-swb" data-fmt="${k}" aria-pressed="${k===fmtX}"><i>${i}</i><span>${t}<br><small class="hint">${h}</small></span></button>`).join('')}</div></div>
     <div class="field"><label for="im_cls">ห้องเรียน</label><select class="ctl" id="im_cls">${S.classes.map(k=>`<option value="${k.id}" ${k.id===cls.id?'selected':''}>${esc(k.name)}${k.subject?' · '+esc(k.subject):''}</option>`).join('')}</select></div>
     <div class="field"><label for="im_teacher">ชื่อครูผู้สอน <span class="hint">(แสดงใต้ชื่อห้อง · เว้นว่างถ้าไม่ต้องการ)</span></label><input class="ctl" id="im_teacher" maxlength="60" value="${esc(teacherName)}" placeholder="เช่น ครูสมชาย ใจดี"></div>
-    <div class="field"><label>ธีมสี</label><div class="im-sw">${festNow() ? (()=>{ const F = FEST_IMG[festNow()]; return `<button type="button" class="im-swb im-fest" data-imtheme="fest" aria-pressed="${theme==='fest'}" title="ตามเทศกาลของเว็บ"><i style="background:linear-gradient(135deg,${F.head[0]},${F.head[1]} 55%,${F.head[2]});display:grid;place-items:center;font-style:normal;font-size:18px">${F.emoji[0]}</i><span>ตามเทศกาลเว็บ<br><small class="hint">${F.name}</small></span></button>`; })() : ''}${Object.entries(IMG_THEMES).map(([k,v])=>`<button type="button" class="im-swb" data-imtheme="${k}" aria-pressed="${k===theme}" title="${v.name}"><i style="background:linear-gradient(135deg,${v.head[0]},${v.head[1]} 55%,${v.head[2]})"></i><span>${v.name}</span></button>`).join('')}</div></div>
+    <div class="field"><label>ธีมสี</label><div class="im-sw">${festNow() ? (()=>{ const F = FEST_IMG[festNow()]; return `<button type="button" class="im-swb im-fest" data-imtheme="fest" aria-pressed="${theme==='fest'}" title="ตามเทศกาลของเว็บ"><i style="background:linear-gradient(135deg,${F.head[0]},${F.head[1]} 55%,${F.head[2]});display:grid;place-items:center;font-style:normal;font-size:18px">${F.emoji[0]}</i><span>ตามเทศกาลเว็บ<br><small class="hint">${F.name}</small></span></button>`; })() : ''}${Object.entries(IMG_THEMES).map(([k,v])=>`<button type="button" class="im-swb" data-imtheme="${k}" aria-pressed="${k===theme}" title="${v.name}"><i style="background:linear-gradient(135deg,${v.head[0]},${v.head[1]} 55%,${v.head[2]})${v.sw?';display:grid;place-items:center;font-style:normal;font-size:18px':''}">${v.sw||''}</i><span>${v.name}</span></button>`).join('')}</div></div>
     <div class="field"><label>แสดงในรูป</label><div class="im-chk">
       <label><input type="checkbox" id="im_sum" checked> คะแนนรวม · ร้อยละ · เกรด</label>
       <label><input type="checkbox" id="im_att" checked> เวลาเรียน (มา% · ขาด/ลา/สาย)</label>
