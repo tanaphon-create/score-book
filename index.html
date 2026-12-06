@@ -140,6 +140,18 @@ table.grid{border-collapse:separate;border-spacing:0;width:100%;font-size:14.5px
 .cell:focus{background:var(--brand-soft);box-shadow:inset 0 0 0 2px var(--brand);border-radius:6px}
 .cell.err{background:var(--bad-soft);color:var(--bad);font-weight:700}
 .cell::placeholder{color:var(--line)}
+/* สอบกลางภาค/ปลายภาค: เขียว ผ่าน · แดง ไม่ผ่าน · เหลือง แก้สอบแล้ว · ฟ้า ยังไม่สอบ */
+.grid td.ex{position:relative}
+.grid td.ex-ok,.grid tbody tr:hover td.ex-ok{background:#dcfce7!important}.grid td.ex-ok .cell{color:#166534;font-weight:700}
+.grid td.ex-ng,.grid tbody tr:hover td.ex-ng{background:#fee2e2!important}.grid td.ex-ng .cell{color:#b91c1c;font-weight:700}
+.grid td.ex-rt,.grid tbody tr:hover td.ex-rt{background:#fef3c7!important}.grid td.ex-rt .cell{color:#92400e;font-weight:700}
+.grid td.ex-na,.grid tbody tr:hover td.ex-na{background:#e0f2fe!important}
+.rt-btn{position:absolute;right:2px;top:50%;transform:translateY(-50%);border:0;border-radius:6px;padding:1px 5px;font:700 11px/1.4 inherit;cursor:pointer;background:#b91c1c;color:#fff;opacity:.85}
+.rt-btn:hover{opacity:1}.ex-rt .rt-btn{background:#d97706}
+.ex-legend{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px;margin:0 0 8px}
+.ex-legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1px solid rgba(0,0,0,.12)}
+[data-theme="dark"] .grid td.ex-ok{background:#12301f!important}[data-theme="dark"] .grid td.ex-ng{background:#3a1622!important}[data-theme="dark"] .grid td.ex-rt{background:#382b10!important}[data-theme="dark"] .grid td.ex-na{background:#102d44!important}
+[data-theme="dark"] .grid td.ex-ok .cell{color:#4ade80}[data-theme="dark"] .grid td.ex-ng .cell{color:#fb7185}[data-theme="dark"] .grid td.ex-rt .cell{color:#fbbf24}
 .grade{display:inline-grid;place-items:center;min-width:38px;height:26px;border-radius:8px;font-weight:700;font-size:13.5px;padding:0 6px}
 .g4{background:var(--ok-soft);color:var(--ok)} .g3{background:var(--info-soft);color:var(--info)}
 .g2{background:var(--warn-soft);color:var(--warn)} .g1,.g0{background:var(--bad-soft);color:var(--bad)}
@@ -1250,6 +1262,7 @@ function viewScores(v, c){
     <button class="btn pri" data-act="addTask">＋ เพิ่มงาน</button>
   </div>
   ${!c.tasks.length ? `<div class="card empty"><div class="big" aria-hidden="true">📝</div><h2>ยังไม่มีงาน</h2><p>เพิ่มงาน การบ้าน หรือการสอบ พร้อมคะแนนเต็ม แล้วกรอกคะแนนได้ทันที</p><div class="row"><button class="btn pri" data-act="addTask">＋ เพิ่มงานแรก</button></div></div>` : `
+  ${c.tasks.some(isExamT) ? `<div class="ex-legend"><b>สอบกลางภาค/ปลายภาค:</b><span><i style="background:#dcfce7"></i>ผ่าน</span><span><i style="background:#fee2e2"></i>ไม่ผ่าน (กด “แก้” เมื่อแก้สอบแล้ว)</span><span><i style="background:#fef3c7"></i>แก้สอบแล้ว (ได้คะแนนเกณฑ์ผ่านพอดี)</span><span><i style="background:#e0f2fe"></i>ยังไม่สอบ</span><span class="hint">เกณฑ์ผ่าน: ${c.tasks.filter(isExamT).map(t=>`${esc(t.name)} ${fmt(passOf(t))}/${fmt(t.max)}`).join(' · ')} — แก้ได้ที่หัวคอลัมน์</span></div>` : ''}
   <div class="card tbl-wrap">
   <table class="grid" id="scoreGrid">
     <thead><tr>
@@ -1261,7 +1274,8 @@ function viewScores(v, c){
     ${list.map((s,r)=>{ const st=statOf(c,s); return `<tr data-sid="${s.id}">
       <td class="c-no">${esc(s.no)}</td><td class="c-name"><div class="nm-row">${groupBadge(c,s.id)}${nameBtn(s)}</div></td>
       ${c.tasks.map((t,ci)=>{ const val=c.scores[t.id]?.[s.id]; const bad = val!=null && val!=='' && +val>+t.max; const gs = t.group ? setOf(c,t) : null, gg = gs ? groupIn(gs,s.id) : null;
-        return `<td${gg?` class="gcell" style="--gc:${gColorIn(gs,gg)}" title="คะแนนกลุ่ม (${esc(gs.name)}): ${esc(gg.name)}"`:''}><input class="cell${bad?' err':''}" inputmode="decimal" autocomplete="off" aria-label="${esc(s.name)} ${esc(t.name)}" data-r="${r}" data-c="${ci}" data-t="${t.id}" value="${val??''}" placeholder="·"></td>`}).join('')}
+        const xx = isExamT(t) ? examExtra(c,t,s.id) : null;
+        return `<td${gg?` class="gcell" style="--gc:${gColorIn(gs,gg)}" title="คะแนนกลุ่ม (${esc(gs.name)}): ${esc(gg.name)}"`:xx?` class="${xx.cls.trim()}" title="${esc(xx.title)}"`:''}><input class="cell${bad?' err':''}" inputmode="decimal" autocomplete="off" aria-label="${esc(s.name)} ${esc(t.name)}" data-r="${r}" data-c="${ci}" data-t="${t.id}" value="${val??''}" placeholder="·">${xx&&!gg?xx.btn:''}</td>`}).join('')}
       <td class="num b-bonus">${st.bonus? '<span class="plus">+'+fmt(st.bonus)+'</span>':'<span class="muted">–</span>'}</td>
       <td class="num total b-total">${fmt(st.total)}</td>
       <td class="num b-pct">${fmt(st.pct)}</td>
@@ -1271,6 +1285,40 @@ function viewScores(v, c){
       ${c.tasks.map(t=>`<td class="num" data-avg="${t.id}">${fmt(taskAvg(c,t))}</td>`).join('')}
       <td></td><td class="num" id="avgTotal">${fmt(classAvg(c,'total'))}</td><td class="num" id="avgPct">${fmt(classAvg(c,'pct'))}</td><td></td></tr></tfoot>
   </table></div>`}`;
+}
+/* ---------- สอบกลางภาค/ปลายภาค: สถานะผ่าน/ไม่ผ่าน/แก้สอบ ---------- */
+const isExamT = t => t.cat==='mid' || t.cat==='final';
+const passOf = t => (t.pass!=null && t.pass!=='' && !isNaN(+t.pass)) ? +t.pass : Math.ceil(+t.max/2*2)/2;   // ค่าเริ่ม = ครึ่งหนึ่งของคะแนนเต็ม
+// c.retake[tid][sid] = คะแนนเดิมก่อนแก้สอบ
+function examState(c,t,sid){
+  const v = c.scores[t.id]?.[sid];
+  if(c.retake?.[t.id]?.[sid]!=null) return 'rt';
+  if(v==null || v==='') return 'na';
+  return +v >= passOf(t) ? 'ok' : 'ng';
+}
+const EX_TIP = {ok:'สอบผ่าน', ng:'สอบไม่ผ่าน — กด “แก้” เมื่อแก้สอบแล้ว (คะแนนจะเป็นเกณฑ์ผ่านพอดี)', rt:'แก้สอบแล้ว — กด ↺ เพื่อยกเลิก (คืนคะแนนเดิม)', na:'ยังไม่สอบ'};
+function examExtra(c,t,sid){
+  const st = examState(c,t,sid);
+  const btn = st==='ng' ? `<button type="button" class="rt-btn" data-rt="${t.id}" data-rs="${sid}" title="บันทึกว่าแก้สอบแล้ว → คะแนน ${fmt(passOf(t))}">แก้</button>`
+    : st==='rt' ? `<button type="button" class="rt-btn" data-rt="${t.id}" data-rs="${sid}" title="ยกเลิกแก้สอบ — คืนคะแนนเดิม ${fmt(c.retake[t.id][sid])}">↺</button>` : '';
+  return {cls:` ex ex-${st}`, title: EX_TIP[st] + (st==='rt' ? ` (เดิม ${fmt(c.retake[t.id][sid])})` : ''), btn};
+}
+function refreshExamCell(c,t,sid){
+  const inp = document.querySelector(`#scoreGrid tr[data-sid="${sid}"] .cell[data-t="${t.id}"]`); if(!inp) return;
+  const td = inp.closest('td'), x = examExtra(c,t,sid);
+  td.className = x.cls.trim(); td.title = x.title; td.querySelector('.rt-btn')?.remove();
+  if(x.btn) td.insertAdjacentHTML('beforeend', x.btn);
+}
+function toggleRetake(tid, sid){
+  const c = C(), t = c.tasks.find(x=>x.id===tid); if(!t) return;
+  const rt = (c.retake ||= {}), m = (rt[tid] ||= {});
+  if(m[sid]!=null){ setScore(c, tid, sid, m[sid]); delete m[sid]; }
+  else { const v = c.scores[tid]?.[sid]; m[sid] = (v==null||v==='') ? 0 : +v; setScore(c, tid, sid, passOf(t)); }
+  if(!Object.keys(m).length) delete rt[tid];
+  save();
+  const inp = document.querySelector(`#scoreGrid tr[data-sid="${sid}"] .cell[data-t="${tid}"]`);
+  if(inp){ const v = c.scores[tid]?.[sid]; inp.value = v ?? ''; refreshExamCell(c,t,sid); refreshRow(c, inp.closest('tr')); const avg = document.querySelector(`[data-avg="${tid}"]`); if(avg) avg.textContent = fmt(taskAvg(c,t)); }
+  else render();
 }
 const gradeBadge = g => g==null ? '–' : `<span class="grade g${Math.floor(+g)}">${g}</span>`;
 function taskAvg(c,t){
@@ -1318,6 +1366,7 @@ function onScoreInput(inp){
     inp.classList.toggle('err', n > +t.max); val = n;
   }
   setScore(c, tid, sid, val);
+  if(isExamT(t)){ if(c.retake?.[tid]?.[sid]!=null){ delete c.retake[tid][sid]; if(!Object.keys(c.retake[tid]).length) delete c.retake[tid]; } refreshExamCell(c,t,sid); }
   const rows = [inp.closest('tr')];
   const g = t.group ? groupIn(setOf(c,t), sid) : null;
   if(g) g.members.forEach(m=>{
@@ -1434,6 +1483,7 @@ function taskDialog(task){
     <div class="field"><label for="f_name">ชื่องาน</label><input class="ctl" id="f_name" required maxlength="60" value="${esc(task.name)}"></div>
     <div class="field"><label for="f_max">คะแนนเต็ม</label><input class="ctl" id="f_max" type="number" min="0.5" step="0.5" required value="${task.max}"></div>
     <div class="field"><label for="f_cat">ประเภท</label><select class="ctl" id="f_cat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${k===task.cat?'selected':''}>${v.name}</option>`).join('')}</select></div>
+    <div class="field" id="f_passBox" ${isExamT(task)?'':'hidden'}><label for="f_pass">เกณฑ์ผ่าน (คะแนน) — ต่ำกว่านี้ = ไม่ผ่าน · แก้สอบแล้วได้คะแนนนี้พอดี</label><input class="ctl" id="f_pass" type="number" min="0" step="0.5" value="${task.pass ?? ''}" placeholder="ครึ่งหนึ่งของคะแนนเต็ม"></div>
     <label class="field-chk"><input type="checkbox" id="f_group" ${task.group?'checked':''}> <span><b>คะแนนกลุ่ม</b> — ทุกคนในกลุ่มได้คะแนนเท่ากัน (ใส่ช่องของใครก็ได้ในกลุ่ม)<br><span class="hint">กำหนดว่าใครอยู่กลุ่มไหนที่ปุ่ม “จัดกลุ่ม” ในหน้าคะแนน</span></span></label>
     <div class="field" id="f_gsetBox" ${task.group?'':'hidden'}><label for="f_gset">ใช้ชุดกลุ่ม</label>
       ${gsets(c).length ? `<select class="ctl" id="f_gset">${gsets(c).map(x=>`<option value="${x.id}" ${x===setOf(c,task)?'selected':''}>${esc(x.name)} (${x.groups.length} กลุ่ม)</option>`).join('')}</select>` : '<p class="hint" style="margin:0">ยังไม่มีชุดกลุ่ม — บันทึกงานนี้แล้วกด “👥 จัดกลุ่ม” เพื่อสร้าง</p>'}</div>
@@ -1445,13 +1495,17 @@ function taskDialog(task){
       if(!name || !(max>0)) return false;
       const grp = !!document.getElementById('f_group').checked;
       const gset = grp ? (document.getElementById('f_gset')?.value || undefined) : undefined;
-      if(isNew){ c.tasks.push({id:uid(), name, max, cat:f.f_cat.value, group:grp, ...(gset?{gset}:{})}); }
-      else { const t = c.tasks.find(t=>t.id===task.id); Object.assign(t, {name, max, cat:f.f_cat.value, group:grp}); if(gset) t.gset = gset; else delete t.gset; }
+      const pv = f.f_pass.value.trim(), pass = (f.f_cat.value==='mid'||f.f_cat.value==='final') && pv!=='' && +pv>=0 ? Math.min(+pv, max) : undefined;
+      if(isNew){ c.tasks.push({id:uid(), name, max, cat:f.f_cat.value, group:grp, ...(gset?{gset}:{}), ...(pass!=null?{pass}:{})}); }
+      else { const t = c.tasks.find(t=>t.id===task.id); Object.assign(t, {name, max, cat:f.f_cat.value, group:grp}); if(gset) t.gset = gset; else delete t.gset; if(pass!=null) t.pass = pass; else delete t.pass;
+        // เปลี่ยนเกณฑ์: คนที่แก้สอบแล้วได้คะแนนเกณฑ์ใหม่
+        if(isExamT(t) && c.retake?.[t.id]) Object.keys(c.retake[t.id]).forEach(sid=>setScore(c, t.id, sid, passOf(t))); }
       save(); render();
       if(isNew) setTimeout(()=>{ const ci=c.tasks.length-1; const el=document.querySelector(`#scoreGrid .cell[data-r="0"][data-c="${ci}"]`); el?.focus(); el?.scrollIntoView({block:'nearest',inline:'center'}); },30);
     });
   document.getElementById('f_name').select();
   document.getElementById('f_group').addEventListener('change', e=>{ document.getElementById('f_gsetBox').hidden = !e.target.checked; });
+  document.getElementById('f_cat').addEventListener('change', e=>{ document.getElementById('f_passBox').hidden = !(e.target.value==='mid'||e.target.value==='final'); });
   document.getElementById('fillMax')?.addEventListener('click', ()=>{
     const sc = (c.scores[task.id] ||= {}); const filled = [];
     c.students.forEach(s=>{ if(sc[s.id]==null || sc[s.id]===''){ sc[s.id] = +task.max; filled.push(s.id); } });
@@ -2988,6 +3042,7 @@ document.getElementById('tabs').addEventListener('click', e=>{
 });
 
 document.addEventListener('click', e=>{
+  const rb = e.target.closest('[data-rt]'); if(rb){ e.preventDefault(); toggleRetake(rb.dataset.rt, rb.dataset.rs); return; }
   const el = e.target.closest('[data-act],[data-goto],[data-task],[data-att],[data-day],[data-date],[data-pts],[data-delbonus],[data-delstu],[data-stu],[data-allpts]');
   if(!el) return;
   const c = C(); const d = el.dataset;
