@@ -2942,7 +2942,7 @@ function imageExportDialog(){
     <div class="field"><label>ชนิดไฟล์</label><div class="im-sw im-fmt">${[['png','🖼','รูปภาพ PNG','ส่ง LINE/โพสต์'],['pdf','📄','PDF (A4)','พิมพ์/ส่งเป็นเอกสาร']].map(([k,i,t,h])=>`<button type="button" class="im-swb" data-fmt="${k}" aria-pressed="${k===fmtX}"><i>${i}</i><span>${t}<br><small class="hint">${h}</small></span></button>`).join('')}</div></div>
     <div class="field"><label for="im_cls">ห้องเรียน</label><select class="ctl" id="im_cls">${S.classes.map(k=>`<option value="${k.id}" ${k.id===cls.id?'selected':''}>${esc(k.name)}${k.subject?' · '+esc(k.subject):''}</option>`).join('')}</select></div>
     <div class="field"><label for="im_teacher">ชื่อครูผู้สอน <span class="hint">(แสดงใต้ชื่อห้อง · เว้นว่างถ้าไม่ต้องการ)</span></label><input class="ctl" id="im_teacher" maxlength="60" value="${esc(teacherName)}" placeholder="เช่น ครูสมชาย ใจดี"></div>
-    <div class="field"><label>ธีมสี</label><div class="im-sw">${Object.entries(IMG_THEMES).map(([k,v])=>`<button type="button" class="im-swb" data-theme="${k}" aria-pressed="${k===theme}" title="${v.name}"><i style="background:linear-gradient(135deg,${v.head[0]},${v.head[1]} 55%,${v.head[2]})"></i><span>${v.name}</span></button>`).join('')}</div></div>
+    <div class="field"><label>ธีมสี</label><div class="im-sw">${Object.entries(IMG_THEMES).map(([k,v])=>`<button type="button" class="im-swb" data-imtheme="${k}" aria-pressed="${k===theme}" title="${v.name}"><i style="background:linear-gradient(135deg,${v.head[0]},${v.head[1]} 55%,${v.head[2]})"></i><span>${v.name}</span></button>`).join('')}</div></div>
     <div class="field"><label>แสดงในรูป</label><div class="im-chk">
       <label><input type="checkbox" id="im_sum" checked> คะแนนรวม · ร้อยละ · เกรด</label>
       <label><input type="checkbox" id="im_att" checked> เวลาเรียน (มา% · ขาด/ลา/สาย)</label>
@@ -2994,8 +2994,8 @@ function imageExportDialog(){
     refresh();
   };
   root.onclick = async e=>{
-    const th = e.target.closest('[data-theme]'); if(th){ theme = th.dataset.theme; try{ localStorage.setItem('scorebook.imgtheme', theme); }catch(_){}
-      root.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed', b===th)); refresh(); return; }
+    const th = e.target.closest('[data-imtheme]'); if(th){ theme = th.dataset.imtheme; try{ localStorage.setItem('scorebook.imgtheme', theme); }catch(_){}
+      root.querySelectorAll('[data-imtheme]').forEach(b=>b.setAttribute('aria-pressed', b===th)); refresh(); return; }
     if(e.target.id==='im_all' || e.target.id==='im_none'){ e.preventDefault(); root.querySelectorAll('#im_tasks [data-tk]').forEach(x=>x.checked = e.target.id==='im_all'); refresh(); return; }
     const fb = e.target.closest('[data-fmt]'); if(fb){ setFmt(fb.dataset.fmt); return; }
     const bt = e.target.closest('#im_dl,#im_share'); if(!bt) return;
