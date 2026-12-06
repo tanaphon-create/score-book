@@ -306,7 +306,7 @@ dialog.wide{width:min(560px,calc(100vw - 32px))}
 dialog.xwide{width:min(940px,calc(100vw - 24px))}
 .im-sw{display:flex;gap:8px;flex-wrap:wrap}
 .im-swb{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-weight:600;font-size:13.5px}
-.im-swb i{width:30px;height:30px;border-radius:9px;display:block}
+.im-swb i{width:30px;height:30px;border-radius:9px;display:block}.im-fmt .im-swb i{display:grid;place-items:center;font-style:normal;font-size:20px;background:var(--brand-soft)}.im-fmt .im-swb span{line-height:1.3;text-align:left}
 .im-swb[aria-pressed="true"]{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 20%,transparent)}
 .im-chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 14px}
 .im-chk label{display:flex;align-items:center;gap:7px;font-weight:500;font-size:14px}
@@ -850,7 +850,7 @@ try{if(localStorage.getItem('gc_teacher')){document.documentElement.classList.ad
       <button data-act="studentPage"><b>🔎</b><span>หน้านักเรียนดูคะแนน</span></button>
     </div></section>
     <section><h3>📤 ส่งออก · สำรองข้อมูล</h3><div class="sgrid">
-      <button data-act="img"><b>🖼</b><span>สรุปเป็นรูปภาพ<small>PNG</small></span></button>
+      <button data-act="img"><b>🖼</b><span>สรุปเป็นรูปภาพ / PDF<small>PNG · PDF</small></span></button>
       <button data-act="xlsx"><b>📗</b><span>Excel / Google Sheet<small>.xlsx</small></span></button>
       <button data-act="csv"><b>📄</b><span>ไฟล์ CSV</span></button>
       <button data-act="backup"><b>💾</b><span>สำรองข้อมูลทั้งหมด<small>.json</small></span></button>
@@ -1623,7 +1623,7 @@ function viewSum(v, c){
   const catTotals = {};
   c.tasks.forEach(t=>{ catTotals[t.cat]=(catTotals[t.cat]||0)+(+t.max); });
   v.innerHTML = `
-  <div class="sum-acts"><button class="btn pri" data-act="img">🖼 ดาวน์โหลดรูปตารางคะแนน</button><button class="btn" data-act="xlsx">⬇ Excel / Sheet</button><button class="btn" data-act="print">🖨 พิมพ์</button></div>
+  <div class="sum-acts"><button class="btn pri" data-act="img">🖼 รูปภาพ / 📄 PDF ตารางคะแนน</button><button class="btn" data-act="xlsx">⬇ Excel / Sheet</button><button class="btn" data-act="print">🖨 พิมพ์</button></div>
   <div class="sum-top">
     <div class="card ring-card">
       <div class="ring-wrap"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--brand)"/><stop offset=".55" stop-color="var(--brand-2)"/><stop offset="1" stop-color="var(--brand-3)"/></linearGradient></defs>
@@ -2875,14 +2875,71 @@ async function buildSummaryImages(c, o){
   return out;
 }
 
+/* ================= ส่งออกสรุปเป็น PDF (A4 ตกแต่งตามธีม) ================= */
+function pdfPage(img, T, i, n, cls, teacher){
+  const land = img.width >= img.height, PW = land ? 842 : 595, PH = land ? 595 : 842, k = 3.4;   // pt → px (~245 dpi)
+  const cv = document.createElement('canvas'); cv.width = Math.round(PW*k); cv.height = Math.round(PH*k);
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, F = (w,px) => `${w} ${px}px "IBM Plex Sans Thai Looped","Sarabun",sans-serif`;
+  g.fillStyle = T.bg; g.fillRect(0,0,W,H);
+  // ลวดลายธีม: วงแสงไล่สีมุมกระดาษ + แถบสีหัว/ท้าย
+  const blob = (x,y,r,c) => { const gr = g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,c+'55'); gr.addColorStop(1,c+'00'); g.fillStyle = gr; g.fillRect(x-r,y-r,2*r,2*r); };
+  blob(W*0.04,H*0.06,W*0.32,T.head[0]); blob(W*0.97,H*0.2,W*0.26,T.head[2]); blob(W*0.85,H*1.02,W*0.34,T.head[1]);
+  const band = g.createLinearGradient(0,0,W,0); band.addColorStop(0,T.head[0]); band.addColorStop(.55,T.head[1]); band.addColorStop(1,T.head[2]);
+  g.fillStyle = band; g.fillRect(0,0,W,6*k); g.fillRect(0,H-4*k,W,4*k);
+  // หัวกระดาษ
+  const m = 30*k; g.textBaseline = 'alphabetic';
+  g.fillStyle = T.accent; g.font = F(700,15*k); g.fillText('สรุปผลการเรียน', m, m+6*k);
+  g.fillStyle = T.muted; g.font = F(500,9.5*k);
+  g.fillText([cls.name, cls.subject, teacher].filter(Boolean).join('  ·  '), m, m+20*k);
+  g.textAlign = 'right'; g.fillText(new Date().toLocaleDateString('th-TH',{dateStyle:'long'}), W-m, m+6*k);
+  g.fillStyle = T.accent; g.font = F(700,9*k); g.fillText('Ghost Class · สมุดคะแนน', W-m, m+20*k); g.textAlign = 'left';
+  // รูปตาราง (ย่อให้พอดี) + การ์ด/เงา
+  const top = m+32*k, bot = H-m, aw = W-2*m, ah = bot-top, sc = Math.min(aw/img.width, ah/img.height), iw = img.width*sc, ih = img.height*sc, ix = (W-iw)/2, iy = top;
+  g.save(); g.shadowColor = 'rgba(10,10,40,.22)'; g.shadowBlur = 14*k; g.shadowOffsetY = 4*k; g.fillStyle = T.card;
+  g.beginPath(); g.roundRect ? g.roundRect(ix,iy,iw,ih,10*k) : g.rect(ix,iy,iw,ih); g.fill(); g.restore();
+  g.save(); g.beginPath(); g.roundRect ? g.roundRect(ix,iy,iw,ih,10*k) : g.rect(ix,iy,iw,ih); g.clip(); g.drawImage(img, ix, iy, iw, ih); g.restore();
+  // ท้ายกระดาษ
+  g.fillStyle = T.muted; g.font = F(500,8*k); g.textAlign = 'center'; if(n>1) g.fillText(`หน้า ${i+1} / ${n}`, W/2, H-12*k);
+  return {cv, PW, PH};
+}
+async function makePdf(canvases, T, cls, teacher){
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const push = d => { const b = typeof d === 'string' ? enc.encode(d) : d; parts.push(b); len += b.length; };
+  const pages = [];
+  for(let i=0;i<canvases.length;i++){
+    const pg = pdfPage(canvases[i], T, i, canvases.length, cls, teacher);
+    const jb = await new Promise(r=>pg.cv.toBlob(r,'image/jpeg',0.9)); if(!jb) throw new Error('jpeg');
+    pages.push({...pg, jpg: new Uint8Array(await jb.arrayBuffer())});
+  }
+  const N = pages.length, obj = (id, body) => { offs[id] = len; push(`${id} 0 obj\n`); body(); push('\nendobj\n'); };
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1, ()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, ()=>push(`<< /Type /Pages /Count ${N} /Kids [${pages.map((_,i)=>`${3+i*3} 0 R`).join(' ')}] >>`));
+  pages.forEach((p,i)=>{
+    const pid = 3+i*3, cid = pid+1, iid = pid+2, cs = `q ${p.PW} 0 0 ${p.PH} 0 0 cm /Im0 Do Q`;
+    obj(pid, ()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${p.PW} ${p.PH}] /Resources << /XObject << /Im0 ${iid} 0 R >> >> /Contents ${cid} 0 R >>`));
+    obj(cid, ()=>push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(iid, ()=>{ push(`<< /Type /XObject /Subtype /Image /Width ${p.cv.width} /Height ${p.cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`); push(p.jpg); push('\nendstream'); });
+  });
+  const xref = len, total = 3+N*3;
+  push(`xref\n0 ${total}\n0000000000 65535 f \n` + Array.from({length:total-1},(_,i)=>String(offs[i+1]).padStart(10,'0')+' 00000 n \n').join(''));
+  push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts, {type:'application/pdf'});
+}
+
 function imageExportDialog(){
   if(!S.classes.length){ toast('ยังไม่มีห้องเรียน'); return; }
   const MOBILE = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Line\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent);
   const IN_APP = /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|; wv\)/i.test(navigator.userAgent);   // เบราว์เซอร์ในแอป (LINE/Facebook) ดาวน์โหลดไฟล์ไม่ได้
+  // iPhone/iPad และแอปบนหน้าจอโฮม: ลิงก์ดาวน์โหลดมักไม่ทำงาน → ใช้หน้าต่างแชร์ของเครื่อง (บันทึกรูป/บันทึกไปยังไฟล์) แทน
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let fmtX = localStorage.getItem('scorebook.imgfmt') === 'pdf' ? 'pdf' : 'png', pdfFile = null, pdfUrl = '';
   let cls = C(), pages = [], files = [], urls = [], seq = 0, theme = localStorage.getItem('scorebook.imgtheme') || 'violet';
   if(!IMG_THEMES[theme]) theme = 'violet';
   let teacherName = (()=>{ try{ const v = localStorage.getItem('scorebook.teacher'); return v===null ? 'ครูธนพล' : v; }catch(e){ return 'ครูธนพล'; } })();
-  const html = () => `<h2>ส่งออกสรุปเป็นรูปภาพ</h2>
+  const html = () => `<h2>ส่งออกสรุปเป็นรูปภาพ / PDF</h2>
+    <div class="field"><label>ชนิดไฟล์</label><div class="im-sw im-fmt">${[['png','🖼','รูปภาพ PNG','ส่ง LINE/โพสต์'],['pdf','📄','PDF (A4)','พิมพ์/ส่งเป็นเอกสาร']].map(([k,i,t,h])=>`<button type="button" class="im-swb" data-fmt="${k}" aria-pressed="${k===fmtX}"><i>${i}</i><span>${t}<br><small class="hint">${h}</small></span></button>`).join('')}</div></div>
     <div class="field"><label for="im_cls">ห้องเรียน</label><select class="ctl" id="im_cls">${S.classes.map(k=>`<option value="${k.id}" ${k.id===cls.id?'selected':''}>${esc(k.name)}${k.subject?' · '+esc(k.subject):''}</option>`).join('')}</select></div>
     <div class="field"><label for="im_teacher">ชื่อครูผู้สอน <span class="hint">(แสดงใต้ชื่อห้อง · เว้นว่างถ้าไม่ต้องการ)</span></label><input class="ctl" id="im_teacher" maxlength="60" value="${esc(teacherName)}" placeholder="เช่น ครูสมชาย ใจดี"></div>
     <div class="field"><label>ธีมสี</label><div class="im-sw">${Object.entries(IMG_THEMES).map(([k,v])=>`<button type="button" class="im-swb" data-theme="${k}" aria-pressed="${k===theme}" title="${v.name}"><i style="background:linear-gradient(135deg,${v.head[0]},${v.head[1]} 55%,${v.head[2]})"></i><span>${v.name}</span></button>`).join('')}</div></div>
@@ -2898,8 +2955,8 @@ function imageExportDialog(){
     <p class="hint" id="im_info" style="margin:6px 0 0"></p>
     <div class="im-links" id="im_links"></div>
     <div class="dlg-foot im-foot"><button type="button" class="btn left" data-close>ปิด</button>
-      <button type="button" class="btn" id="im_share" hidden>${MOBILE?'📤 แชร์/ลงคลังรูป':'แชร์'}</button>
-      <button type="button" class="btn pri" id="im_dl" disabled>${MOBILE?'⬇️ ดาวน์โหลดรูป':'ดาวน์โหลดรูป (PNG)'}</button></div>
+      <button type="button" class="btn" id="im_share" hidden>📤 แชร์</button>
+      <button type="button" class="btn pri" id="im_dl" disabled>⬇️ ดาวน์โหลด PNG</button></div>
     ${IN_APP?`<p class="im-inapp">⚠ กำลังเปิดในแอป (เช่น LINE/Facebook) ซึ่งดาวน์โหลดไฟล์ไม่ได้ — <a href="${esc(location.href.split('#')[0] + (location.search?'&':'?') + 'openExternalBrowser=1')}" target="_blank" rel="noopener">เปิดใน Chrome/Safari</a> หรือกดค้างที่รูปแล้วเลือก "บันทึกรูปภาพ"</p>`:''}`;
   const opts = () => ({theme, teacher:document.getElementById('im_teacher').value.trim(), sort:document.getElementById('im_sort').value, summary:document.getElementById('im_sum').checked, att:document.getElementById('im_att').checked,
     bonus:document.getElementById('im_bonus').checked, code:document.getElementById('im_code').checked,
@@ -2913,13 +2970,16 @@ function imageExportDialog(){
       pages = pg; urls.forEach(u=>URL.revokeObjectURL(u));
       files = bl.map((b,i)=>new File([b], fileName(i), {type:'image/png'}));
       urls = bl.map(b=>URL.createObjectURL(b));
+      if(pdfUrl) URL.revokeObjectURL(pdfUrl);
+      const o = opts(), pb = await makePdf(pg, IMG_THEMES[theme] || IMG_THEMES.violet, cls, o.teacher); if(my!==seq) return;
+      pdfFile = new File([pb], fileName(0).replace(/(-1)?\.png$/, '.pdf'), {type:'application/pdf'}); pdfUrl = URL.createObjectURL(pb);
       // ใช้ <img> แทน canvas → มือถือกดค้างที่รูปแล้ว "บันทึกรูปภาพ" ได้เสมอ (แม้ในแอป LINE/Facebook)
       prev.innerHTML = urls.map((u,i)=>`<img src="${u}" alt="สรุปคะแนน รูปที่ ${i+1}" class="im-img">`).join('');
       const lk = document.getElementById('im_links');
-      if(lk) lk.innerHTML = (MOBILE && urls.length<2) ? '' : urls.map((u,i)=>`<a class="btn sm" href="${u}" download="${esc(files[i].name)}">⬇️ ${urls.length>1?`รูปที่ ${i+1}`:'ดาวน์โหลดรูปนี้'}</a>`).join('');
+      if(lk) lk.innerHTML = urls.map((u,i)=>`<a class="btn sm" href="${u}" download="${esc(files[i].name)}" target="_blank" rel="noopener">🖼 ${urls.length>1?`PNG รูปที่ ${i+1}`:'เปิด/ดาวน์โหลด PNG'}</a>`).join('') + `<a class="btn sm" href="${pdfUrl}" download="${esc(pdfFile.name)}" target="_blank" rel="noopener">📄 เปิด/ดาวน์โหลด PDF</a>`;
       const cv = pg[0];
       document.getElementById('im_info').textContent = (MOBILE ? '📱 ถ้าดาวน์โหลดไม่ได้: กดค้างที่รูป แล้วเลือก "บันทึกรูปภาพ" · ' : '') + `ขนาด ${cv.width}×${cv.height}px` + (pg.length>1 ? ` · ${pg.length} รูป (รูปละ 30 คน)` : '');
-      const dl = document.getElementById('im_dl'); if(dl) dl.disabled = false;
+      const dl = document.getElementById('im_dl'); if(dl) dl.disabled = false; setFmt(fmtX);
     }catch(e){ console.error(e); prev.innerHTML = '<span class="hint">สร้างรูปไม่สำเร็จ</span>'; }
   };
   const fileName = i => `${cls.name.replace(/[\\/:*?"<>|]/g,'-')}-สรุป${pages.length>1?'-'+(i+1):''}.png`;
@@ -2937,25 +2997,44 @@ function imageExportDialog(){
     const th = e.target.closest('[data-theme]'); if(th){ theme = th.dataset.theme; try{ localStorage.setItem('scorebook.imgtheme', theme); }catch(_){}
       root.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed', b===th)); refresh(); return; }
     if(e.target.id==='im_all' || e.target.id==='im_none'){ e.preventDefault(); root.querySelectorAll('#im_tasks [data-tk]').forEach(x=>x.checked = e.target.id==='im_all'); refresh(); return; }
-    if(e.target.id==='im_dl'){
-      if(!files.length) return toast('กำลังสร้างรูป… รอสักครู่');
-      if(MOBILE){
-        if(IN_APP){ longPressHint(); return; }
-        // มือถือ: ดาวน์โหลดไฟล์จริง (Android → โฟลเดอร์ Download/แกลเลอรี · iPhone → แอปไฟล์) ผ่านลิงก์ <a download> ในจังหวะแตะ
-        const go = i => { const a = document.createElement('a'); a.href = urls[i]; a.download = files[i].name; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
-        go(0);
-        if(files.length>1) toast(`ดาวน์โหลดรูปที่ 1 แล้ว · กดปุ่ม "ดาวน์โหลดรูปที่ 2…" ใต้รูปตัวอย่างสำหรับรูปที่เหลือ`);
-        else toast(/iPhone|iPad|iPod/.test(navigator.userAgent) ? '⬇️ ดาวน์โหลดแล้ว ดูในแอป "ไฟล์" › ดาวน์โหลด (อยากเก็บลงรูปภาพ กด "แชร์/ลงคลังรูป")' : '⬇️ ดาวน์โหลดแล้ว ดูในแกลเลอรีหรือโฟลเดอร์ Download');
-        return;
-      }
-      const b = e.target; b.disabled = true;
-      for(let i=0;i<files.length;i++){ await download(files[i].name, files[i], 'image/png'); await new Promise(r=>setTimeout(r,350)); }
-      b.disabled = false; toast(`บันทึกรูปแล้ว ${files.length} ไฟล์`); return; }
-    if(e.target.id==='im_share'){ if(!files.length) return;
-      try{ await navigator.share({files, title:cls.name}); }catch(err){ if(err?.name!=='AbortError') toast('แชร์ไม่สำเร็จ ลองดาวน์โหลดแทน'); } }
+    const fb = e.target.closest('[data-fmt]'); if(fb){ setFmt(fb.dataset.fmt); return; }
+    const bt = e.target.closest('#im_dl,#im_share'); if(!bt) return;
+    const out = fmtX==='pdf' ? (pdfFile ? [pdfFile] : []) : files, outUrls = fmtX==='pdf' ? [pdfUrl] : urls;
+    if(!out.length) return toast('กำลังสร้างไฟล์… รอสักครู่');
+    const share = async () => {
+      try{ await navigator.share({files: out, title: cls.name + ' · สรุปผลการเรียน'}); return true; }
+      catch(err){ if(err?.name==='AbortError') return true; console.warn(err); return false; }
+    };
+    if(bt.id==='im_share'){
+      if(canShareFiles(out) && await share()) return;
+      toast('เครื่องนี้แชร์ไฟล์ไม่ได้ — ดาวน์โหลดแทน'); bt.id = 'im_dl'; bt.click(); bt.id = 'im_share'; return;
+    }
+    // ดาวน์โหลด
+    if(IN_APP){ if(fmtX==='png') longPressHint(); else toast('แอปนี้ดาวน์โหลดไฟล์ไม่ได้ — กด “เปิดใน Chrome/Safari” ด้านล่าง', 4000); return; }
+    if(IOS || STANDALONE){
+      // iPhone/iPad: หน้าต่างแชร์ → "บันทึกรูปภาพ" / "บันทึกไปยังไฟล์"
+      if(canShareFiles(out) && await share()) return;
+      const w = window.open(outUrls[0], '_blank');
+      if(!w){ if(fmtX==='png') longPressHint(); else location.href = outUrls[0]; }
+      else toast(fmtX==='png' ? 'เปิดรูปแล้ว — กดค้างที่รูป แล้วเลือก "บันทึกรูปภาพ"' : 'เปิด PDF แล้ว — กดปุ่มแชร์ › "บันทึกไปยังไฟล์"', 4500);
+      return;
+    }
+    bt.disabled = true;
+    for(let i=0;i<out.length;i++){
+      const a = document.createElement('a'); a.href = outUrls[i]; a.download = out[i].name; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+      if(out.length>1) await new Promise(r=>setTimeout(r,400));
+    }
+    bt.disabled = false;
+    toast(`⬇️ ดาวน์โหลด ${fmtX==='pdf'?'PDF':'PNG'} แล้ว${out.length>1?` ${out.length} ไฟล์`:''} — ดูในโฟลเดอร์ “ดาวน์โหลด” (ถ้าไม่ขึ้น กดปุ่ม “เปิด/ดาวน์โหลด” ใต้ตัวอย่าง)`, 4500);
   };
-  dlg.addEventListener('close', ()=>{ urls.forEach(u=>URL.revokeObjectURL(u)); urls = []; }, {once:true});
-  if(!IN_APP && canShareFiles([new File(['x'],'a.png',{type:'image/png'})])) root.querySelector('#im_share').hidden = false;
+  function setFmt(f){
+    fmtX = f; try{ localStorage.setItem('scorebook.imgfmt', f); }catch(_){}
+    root.querySelectorAll('[data-fmt]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.fmt===f));
+    const dl = root.querySelector('#im_dl'); if(dl) dl.textContent = (IOS || STANDALONE) ? (f==='pdf' ? '💾 บันทึก PDF' : '💾 บันทึกรูป') : (f==='pdf' ? '⬇️ ดาวน์โหลด PDF' : '⬇️ ดาวน์โหลด PNG');
+    const sh = root.querySelector('#im_share'); if(sh) sh.hidden = IN_APP || !canShareFiles([new File(['x'], f==='pdf'?'a.pdf':'a.png', {type: f==='pdf'?'application/pdf':'image/png'})]);
+  }
+  dlg.addEventListener('close', ()=>{ urls.forEach(u=>URL.revokeObjectURL(u)); urls = []; if(pdfUrl) URL.revokeObjectURL(pdfUrl); pdfUrl = ''; }, {once:true});
+  setFmt(fmtX);
   refresh();
 }
 
