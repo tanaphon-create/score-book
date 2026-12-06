@@ -2722,6 +2722,7 @@ const FEST_IMG = {
   rain:       {name:'ฝนพรำ', dark:false, bg:'#eaf2f7', card:'#ffffff', head2:'#eef5f9', ink:'#10212d', muted:'#5b7383', line:'#d8e6ee', zebra:'#f5f9fb', head:['#334155','#0284c7','#38bdf8'], accent:'#0369a1', emoji:['☔','🌧️','💧'], deco:'rain', greet:'หน้าฝนพกร่มด้วยนะ'},
   war:        {name:'สงคราม', dark:false, bg:'#f1ece1', card:'#fffdf8', head2:'#f3eee3', ink:'#2a241a', muted:'#7a6d58', line:'#e3d9c6', zebra:'#faf6ee', head:['#44403c','#78350f','#57534e'], accent:'#92400e', emoji:['⚔️','🛡️','🏰'], deco:'', greet:''},
   mono:       {name:'ขาวดำ', dark:false, bg:'#f2f2f3', card:'#ffffff', head2:'#f2f2f3', ink:'#111113', muted:'#6b6b73', line:'#e2e2e6', zebra:'#f8f8f9', head:['#18181b','#3f3f46','#71717a'], accent:'#18181b', emoji:['🎬'], deco:'', greet:''},
+  thai:       {name:'ผ้าไทย ชุดไทย', dark:false, bg:'#fbf1e2', card:'#fffdf8', head2:'#fbefdc', ink:'#3a1424', muted:'#86606a', line:'#efdcc4', zebra:'#fff8ee', head:['#8E1B3A','#C2185B','#D4A017'], accent:'#9B1B4A', emoji:['🏵️','🌸','🙏','🌼'], deco:'thai', greet:'สวัสดีค่ะ · ร่วมใส่ผ้าไทย'},
   plain:      {name:'เรียบง่าย', dark:false, bg:'#f4f5fb', card:'#ffffff', head2:'#f1f2fb', ink:'#151930', muted:'#68709a', line:'#e4e7f3', zebra:'#f8f9fd', head:['#6366f1','#8b5cf6','#a78bfa'], accent:'#6366f1', emoji:['🤍'], deco:'', greet:''}
 };
 const festNow = () => { const f = window.GCFest?.get?.().active; return f && FEST_IMG[f] ? f : null; };
@@ -2737,6 +2738,7 @@ function festDeco(g, T, W, H, sc=1){
     if(T.deco==='snow'){ g.fillStyle = `rgba(190,210,235,${.35+rnd()*.4})`; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); }
     else if(T.deco==='stars' || T.deco==='glow'){ g.fillStyle = T.deco==='glow' ? `rgba(255,200,110,${.25+rnd()*.5})` : `rgba(255,255,255,${.3+rnd()*.6})`; g.beginPath(); g.arc(x,y,r*.55,0,7); g.fill(); }
     else if(T.deco==='rain'){ g.strokeStyle = `rgba(56,140,200,${.2+rnd()*.25})`; g.lineWidth = 1.6*sc; g.beginPath(); g.moveTo(x,y); g.lineTo(x-5*sc,y+18*sc); g.stroke(); }
+    else if(T.deco==='thai'){ g.strokeStyle = `rgba(201,154,46,${.25+rnd()*.3})`; g.lineWidth = 1.4*sc; const z = (5+rnd()*5)*sc; g.beginPath(); for(let q=0;q<4;q++){ const an = q*Math.PI/2; g.moveTo(x,y); g.quadraticCurveTo(x+Math.cos(an-.5)*z, y+Math.sin(an-.5)*z, x+Math.cos(an)*z*1.5, y+Math.sin(an)*z*1.5); g.quadraticCurveTo(x+Math.cos(an+.5)*z, y+Math.sin(an+.5)*z, x, y); } g.stroke(); }
     else if(T.deco==='sun'){ g.fillStyle = `rgba(251,191,36,${.18+rnd()*.25})`; g.beginPath(); g.arc(x,y,r*.8,0,7); g.fill(); }
   }
   // อีโมจิประจำเทศกาลจาง ๆ กระจายรอบขอบ
@@ -3088,7 +3090,7 @@ function imageExportDialog(){
 function festDialog(){
   if(!window.GCFest){ toast('ยังโหลดไม่เสร็จ ลองใหม่อีกครั้ง'); return; }
   const cur = GCFest.get().mode;
-  const opts = [['auto','📅 อัตโนมัติ','เปลี่ยนเองตามเทศกาล (ลอยกระทง 17–25 พ.ย. · คริสต์มาส 15–31 ธ.ค.)'],['loykrathong','🪷 ลอยกระทง','พระจันทร์ โคมลอย กระทงลอยน้ำ'],['summer','☀️ ฤดูร้อน','แดดสดใส ทะเล ต้นมะพร้าว นกนางนวล'],['night','🌙 กลางคืน','ดาวเต็มฟ้า จันทร์เสี้ยว หิ่งห้อย'],['rain','☔ ฝนพรำ','เม็ดฝน เมฆครึ้ม แอ่งน้ำ'],['war','⚔️ สงคราม','ทหารผีน้อย เครื่องบิน รถถัง'],['christmas','🎄 คริสต์มาส','หิมะตก ไฟประดับ ต้นคริสต์มาส'],['mono','🎬 ขาวดำ','ทั้งเว็บขาวดำ แบบหนังเก่า'],['plain','🤍 เรียบง่าย','พื้นเรียบ สบายตา ไม่มีลูกเล่น'],['off','🚫 ปิด','หน้าตาปกติ']];
+  const opts = [['auto','📅 อัตโนมัติ','เปลี่ยนเองตามเทศกาล (ลอยกระทง 17–25 พ.ย. · คริสต์มาส 15–31 ธ.ค.)'],['loykrathong','🪷 ลอยกระทง','พระจันทร์ โคมลอย กระทงลอยน้ำ'],['summer','☀️ ฤดูร้อน','แดดสดใส ทะเล ต้นมะพร้าว นกนางนวล'],['night','🌙 กลางคืน','ดาวเต็มฟ้า จันทร์เสี้ยว หิ่งห้อย'],['rain','☔ ฝนพรำ','เม็ดฝน เมฆครึ้ม แอ่งน้ำ'],['war','⚔️ สงคราม','ทหารผีน้อย เครื่องบิน รถถัง'],['thai','🏵️ ผ้าไทย ชุดไทย','ลายผ้าซิ่นตีนจก ลายประจำยาม พวงมาลัย ผีน้อยใส่ชุดไทย'],['christmas','🎄 คริสต์มาส','หิมะตก ไฟประดับ ต้นคริสต์มาส'],['mono','🎬 ขาวดำ','ทั้งเว็บขาวดำ แบบหนังเก่า'],['plain','🤍 เรียบง่าย','พื้นเรียบ สบายตา ไม่มีลูกเล่น'],['off','🚫 ปิด','หน้าตาปกติ']];
   openDialog(`<h2>ธีมทั้งเว็บ</h2><p class="hint" style="margin-top:0">เฉพาะครูเปลี่ยนได้ · ใช้กับทุกหน้า: สมุดคะแนน เกมคำถาม โหมดห้องเรียน มือถือนักเรียน และ INTRO</p>
     <div class="fest-list">${opts.map(([k,t,d])=>`<label class="fest-it"><input type="radio" name="fest" value="${k}" ${k===cur?'checked':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</div>
     <div class="dlg-foot"><button type="button" class="btn left" data-close>ยกเลิก</button><button class="btn pri">บันทึก</button></div>`,
@@ -3341,7 +3343,7 @@ if('serviceWorker' in navigator && (location.protocol==='https:' || location.hos
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
-<script src="../quiz-live/js/festival.js?v=20261122c" defer></script>
+<script src="../quiz-live/js/festival.js?v=20261206t" defer></script>
 <script type="module" src="../quiz-live/js/gc-nav.js?v=20261205a" data-here="book" data-header="header.top .top-in"></script>
 </body>
 </html>
