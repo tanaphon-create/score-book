@@ -963,7 +963,7 @@ function setStatus(kind, extra){
   const t = new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
   const m = {
     local:   ['var(--warn)', 'บันทึกในเครื่องนี้ · เชื่อม Google Sheet'],
-    syncing: ['var(--info)', 'กำลังบันทึกลง Google Sheet…'],
+    syncing: ['var(--info)', 'บันทึกในเครื่องแล้ว ✓ · กำลังส่งขึ้น Google Sheet… (เปลี่ยนหน้าได้เลย)'],
     loading: ['var(--info)', 'กำลังโหลดจาก Google Sheet…'],
     ok:      ['var(--ok)',   'บันทึกลง Google Sheet แล้ว ' + t],
     err:     ['var(--bad)',  '⚠ ยังไม่ได้บันทึกลง Sheet (' + (extra||'ออฟไลน์') + ') · ลองใหม่']
@@ -3358,7 +3358,12 @@ authReady.then(auth => fbA.onAuthStateChanged(auth, u => {
     lockGate(u && !u.isAnonymous ? `⛔ อีเมล <b>${esc(u.email)}</b> ไม่มีสิทธิ์เข้าสมุดคะแนน` : '', u && !u.isAnonymous);
   }
 })).catch(()=> { document.documentElement.classList.remove('gc-wait'); lockGate('โหลดระบบล็อกอินไม่ได้ — ตรวจอินเทอร์เน็ตแล้วรีเฟรช'); });
-document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && API) pullFromSheet(); });
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState==='hidden'){ hiddenAt = Date.now(); return; }
+  if(API && (!synced || Date.now() - hiddenAt > 60000)) pullFromSheet();
+  else if(API && pending().any) syncSoon();
+});
 window.addEventListener('pagehide', ()=>{ if(API && synced && pending().any && navigator.sendBeacon){ const p=pending(), b={}, db={}; p.changed.forEach(c=>{ if(snap[c.id]) b[c.id]=snap[c.id].rev; }); p.deleted.forEach(id=> db[id]=snap[id].rev); navigator.sendBeacon(API.url, JSON.stringify({action:'save', guard:2, base:b, delBase:db, idToken:lastTok, classes:p.changed, deleted:p.deleted, meta:metaObj()})); } });
 window.addEventListener('beforeunload', ()=>{ clearTimeout(saveTimer); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} });
 </script>

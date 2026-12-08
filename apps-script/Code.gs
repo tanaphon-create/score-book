@@ -184,6 +184,7 @@ function save_(p) {
   const rows = readRows_();
   const guard = !!p.guard, base = p.base || {}, delBase = p.delBase || {};
   const saved = {}, conflicts = [], revs = {};
+  const dirty = dirty_();
 
   (p.classes || []).forEach(c => {
     if (!c || !c.id) return;
@@ -191,14 +192,12 @@ function save_(p) {
     if (guard && old && old.json && rev_(old.json) !== base[c.id]) {
       conflicts.push(JSON.parse(old.json)); revs[c.id] = rev_(old.json); return;
     }
-    const names = writeReadable_(ss, c);
-    if (old) old.sheets.filter(n => names.indexOf(n) < 0).forEach(n => {
-      const s = ss.getSheetByName(n); if (s) ss.deleteSheet(s);
-    });
     const js = JSON.stringify(c);
-    writeRow_(rows, c.id, js, names);
+    writeRow_(rows, c.id, js, old ? old.sheets : []);
     saved[c.id] = rev_(js);
+    dirty[c.id] = Date.now();
   });
+  PropertiesService.getScriptProperties().setProperty('DIRTY', JSON.stringify(dirty));
 
   if (p.meta) writeRow_(rows, '__meta', JSON.stringify(p.meta), []);
 
@@ -213,7 +212,60 @@ function save_(p) {
     r.sheets.forEach(n => { const s = ss.getSheetByName(n); if (s) ss.deleteSheet(s); });
     sh.deleteRow(r.row);
   });
+  // ยังไม่ได้ตั้งตัวอัปเดตอัตโนมัติ (setupAutoRefresh) → อัปเดตแท็บอ่านง่ายทันทีแบบเดิม
+  if (PropertiesService.getScriptProperties().getProperty('AUTO') !== '1') refreshDirty_();
   return {saved: saved, conflicts: conflicts, revs: revs};
+}
+
+/* ---------------- อัปเดตแท็บอ่านง่าย (แยกจากการบันทึก ให้หน้าเว็บบันทึกได้เร็ว) ---------------- */
+function dirty_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('DIRTY') || '{}'); } catch (_) { return {}; }
+}
+function refreshDirty_() {
+  const props = PropertiesService.getScriptProperties();
+  const dirty = dirty_(), ids = Object.keys(dirty);
+  if (!ids.length) return 0;
+  const ss = ss_(), sh = dataSheet_();
+  let n = 0;
+  ids.forEach(id => {
+    const r = readRows_().find(x => x.id === id);
+    if (r && r.json) {
+      const names = writeReadable_(ss, JSON.parse(r.json));
+      r.sheets.filter(x => names.indexOf(x) < 0).forEach(x => { const o = ss.getSheetByName(x); if (o) ss.deleteSheet(o); });
+      sh.getRange(r.row, 3).setNumberFormat('@').setValue(JSON.stringify(names));
+      n++;
+    }
+    delete dirty[id];
+  });
+  props.setProperty('DIRTY', JSON.stringify(dirty));
+  return n;
+}
+// ตัวตั้งเวลา: ทุก 5 นาที อัปเดตแท็บอ่านง่ายของห้องที่มีการแก้ (ไม่มีการแก้ = จบทันที)
+function autoRefresh() {
+  if (!Object.keys(dirty_()).length) return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return;   // กำลังบันทึกอยู่ — รอรอบถัดไป
+  try { refreshDirty_(); } finally { lock.releaseLock(); }
+}
+// ▶ กดเรียกใช้ครั้งเดียว: ตั้งเวลาอัปเดตแท็บอ่านง่ายทุก 5 นาที → การบันทึกจากหน้าเว็บจะเร็วขึ้นมาก
+function setupAutoRefresh() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'autoRefresh').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('autoRefresh').timeBased().everyMinutes(5).create();
+  PropertiesService.getScriptProperties().setProperty('AUTO', '1');
+  autoRefresh();
+  Logger.log('ตั้งเวลาเรียบร้อย — แท็บคะแนน/เช็คชื่อ/คะแนนเสริมจะอัปเดตภายใน 5 นาทีหลังแก้จากหน้าเว็บ');
+}
+// ▶ อยากเห็นแท็บอ่านง่ายล่าสุดทันที: กดเรียกใช้ฟังก์ชันนี้
+function refreshNow() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try { Logger.log('อัปเดตแล้ว ' + refreshDirty_() + ' ห้อง'); } finally { lock.releaseLock(); }
+}
+// ▶ ยกเลิกการตั้งเวลา (กลับไปอัปเดตทันทีทุกครั้งแบบเดิม)
+function removeAutoRefresh() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'autoRefresh').forEach(t => ScriptApp.deleteTrigger(t));
+  PropertiesService.getScriptProperties().deleteProperty('AUTO');
+  refreshNow();
 }
 
 /* ---------------- readable tabs ---------------- */
@@ -224,11 +276,15 @@ function grade_(p) {
   if (p >= 60) return 2; if (p >= 55) return 1.5; if (p >= 50) return 1; return 0;
 }
 
-function sheetFor_(ss, name) {
+function sheetFor_(ss, name, sig) {
+  const props = PropertiesService.getScriptProperties(), key = 'fmt:' + name;
   let sh = ss.getSheetByName(name);
-  if (!sh) sh = ss.insertSheet(name);
-  sh.clear();
-  return sh;
+  const fresh = !sh;
+  if (fresh) sh = ss.insertSheet(name);
+  sig = rev_(sig);
+  const fmt = fresh || props.getProperty(key) !== sig;
+  if (fmt) { sh.clear(); props.setProperty(key, sig); } else sh.clearContents();
+  return {sh: sh, fmt: fmt};
 }
 
 function writeReadable_(ss, c) {
@@ -261,14 +317,17 @@ function writeReadable_(ss, c) {
       [bonus || '', Math.round(total * 100) / 100, Math.round(pct * 100) / 100, ms ? 'มส' : (max ? grade_(pct) : ''),
        attPct === '' ? '' : Math.round(attPct * 10) / 10, att.A, att.L, att.H, att.S, att.E]);
   });
-  const sh = sheetFor_(ss, scoreName);
-  sh.getRange(1, 1).setValue((c.name || '') + (c.subject ? ' · ' + c.subject : '') + '   (อัปเดตจากเว็บ ' +
-    Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'd/M/yyyy HH:mm') + ' — แก้ไขคะแนนผ่านหน้าเว็บเท่านั้น)')
-    .setFontWeight('bold');
-  sh.getRange(2, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#eef0ff').setWrap(true);
-  if (body.length) sh.getRange(3, 1, body.length, head.length).setValues(body);
-  sh.setFrozenRows(2); sh.setFrozenColumns(3);
-  sh.setColumnWidth(3, 220);
+  const S1 = sheetFor_(ss, scoreName, 'v2|' + head.join('|') + '|' + body.length), sh = S1.sh;
+  const all1 = [[(c.name || '') + (c.subject ? ' · ' + c.subject : '') + '   (อัปเดตจากเว็บ ' +
+    Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'd/M/yyyy HH:mm') + ' — แก้ไขคะแนนผ่านหน้าเว็บเท่านั้น)'].concat(Array(head.length - 1).fill(''))]
+    .concat([head], body);
+  sh.getRange(1, 1, all1.length, head.length).setValues(all1);
+  if (S1.fmt) {
+    sh.getRange(1, 1).setFontWeight('bold');
+    sh.getRange(2, 1, 1, head.length).setFontWeight('bold').setBackground('#eef0ff').setWrap(true);
+    sh.setFrozenRows(2); sh.setFrozenColumns(3);
+    sh.setColumnWidth(3, 220);
+  }
 
   // --- เช็คชื่อ ---
   const ah = ['เลขที่', 'ชื่อ-สกุล'].concat(dates, ['มา', 'สาย', 'กิจกรรม', 'ขาด', 'ลากิจ', 'ลาป่วย', 'มาเรียน %']);
@@ -278,12 +337,15 @@ function writeReadable_(ss, c) {
     const all = n.P + n.A + n.L + n.S + n.H + n.E;
     return [s.no, s.name].concat(cells, [n.P, n.S, n.E, n.A, n.L, n.H, all ? Math.round((n.P + n.S + n.E) / all * 1000) / 10 : '']);
   });
-  const sa = sheetFor_(ss, attName);
-  sa.getRange(1, 1, 1, ah.length).setNumberFormat('@').setValues([ah]).setFontWeight('bold').setBackground('#eef0ff');
-  if (ab.length) sa.getRange(2, 1, ab.length, ah.length).setValues(ab);
-  sa.setFrozenRows(1); sa.setFrozenColumns(2);
-  sa.setColumnWidth(2, 220);
-  if (ab.length && dates.length) {
+  const S2 = sheetFor_(ss, attName, 'v2|' + ah.join('|') + '|' + ab.length), sa = S2.sh;
+  if (S2.fmt) sa.getRange(1, 1, 1, ah.length).setNumberFormat('@');
+  sa.getRange(1, 1, ab.length + 1, ah.length).setValues([ah].concat(ab));
+  if (S2.fmt) {
+    sa.getRange(1, 1, 1, ah.length).setFontWeight('bold').setBackground('#eef0ff');
+    sa.setFrozenRows(1); sa.setFrozenColumns(2);
+    sa.setColumnWidth(2, 220);
+  }
+  if (S2.fmt && ab.length && dates.length) {
     const rng = sa.getRange(2, 3, ab.length, dates.length);
     sa.setConditionalFormatRules([
       SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('ขาด').setBackground('#fdecec').setFontColor('#dc2626').setRanges([rng]).build(),
@@ -293,8 +355,8 @@ function writeReadable_(ss, c) {
       SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('สาย').setBackground('#fdf3e2').setFontColor('#d97706').setRanges([rng]).build()
     ]);
   }
-  band_(sh, 2, body.length, head.length);
-  band_(sa, 1, ab.length, ah.length);
+  if (S1.fmt) band_(sh, 2, body.length, head.length);
+  if (S2.fmt) band_(sa, 1, ab.length, ah.length);
 
   // --- คะแนนเสริม ---
   const bonusName = base + ' คะแนนเสริม';
@@ -302,15 +364,17 @@ function writeReadable_(ss, c) {
   const log = (c.bonus || []).filter(b => byId[b.sid]).sort((a, b) => a.ts - b.ts);
   const bh = ['วันที่', 'เลขที่', 'ชื่อ-สกุล', 'คะแนน', 'เหตุผล'];
   const bb = log.map(b => [b.date, byId[b.sid].no, byId[b.sid].name, +b.pts, b.reason || '']);
-  const sb = sheetFor_(ss, bonusName);
-  sb.getRange(1, 1, 1, bh.length).setValues([bh]).setFontWeight('bold').setBackground('#eef0ff');
-  if (bb.length) {
-    sb.getRange(2, 1, bb.length, 1).setNumberFormat('@');
-    sb.getRange(2, 1, bb.length, bh.length).setValues(bb);
-    sb.getRange(bb.length + 2, 3, 1, 2).setValues([['รวมทั้งหมด', '=SUM(D2:D' + (bb.length + 1) + ')']]).setFontWeight('bold');
+  const S3 = sheetFor_(ss, bonusName, 'v2|' + bb.length), sb = S3.sh;
+  if (S3.fmt && bb.length) sb.getRange(2, 1, bb.length, 1).setNumberFormat('@');
+  const all3 = [bh].concat(bb);
+  if (bb.length) all3.push(['', '', 'รวมทั้งหมด', '=SUM(D2:D' + (bb.length + 1) + ')', '']);
+  sb.getRange(1, 1, all3.length, bh.length).setValues(all3);
+  if (S3.fmt) {
+    sb.getRange(1, 1, 1, bh.length).setFontWeight('bold').setBackground('#eef0ff');
+    if (bb.length) sb.getRange(bb.length + 2, 3, 1, 2).setFontWeight('bold');
+    sb.setFrozenRows(1); sb.setColumnWidth(3, 220); sb.setColumnWidth(5, 260);
+    band_(sb, 1, bb.length, bh.length);
   }
-  sb.setFrozenRows(1); sb.setColumnWidth(3, 220); sb.setColumnWidth(5, 260);
-  band_(sb, 1, bb.length, bh.length);
 
   return [scoreName, attName, bonusName];
 }
