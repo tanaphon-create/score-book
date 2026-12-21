@@ -123,6 +123,12 @@ table.grid{border-collapse:separate;border-spacing:0;width:100%;font-size:14.5px
 .grid .c-no{position:sticky;left:0;z-index:2;width:52px;min-width:52px;color:var(--muted);padding:0 6px;font-variant-numeric:tabular-nums}
 .grid .c-name{position:sticky;left:52px;z-index:2;text-align:left;padding:0 12px;min-width:190px;max-width:260px;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--line)}
 .grid thead .c-no,.grid thead .c-name,.grid tfoot .c-no,.grid tfoot .c-name{z-index:4}
+.grid thead tr.tg-row1 th{height:34px;box-sizing:border-box;padding:4px 8px}
+.grid thead tr.tg-row2 th{top:34px}
+.grid th.tg-h{border-bottom:3px solid var(--gcol);color:var(--text);font-size:12.5px}
+.grid th.tg-h span{font-weight:700;color:var(--gcol)}
+.grid th.tg-h small{margin-left:6px;font-weight:500;color:var(--muted);font-size:11.5px}
+.grid .g-start{border-left:2px solid color-mix(in srgb,var(--brand) 30%,var(--line))}
 .grid tbody tr:hover td{background:color-mix(in srgb,var(--brand-soft) 55%,var(--surface))}
 .grid tbody tr:last-child td{border-bottom:0}
 .grid td.num{padding:8px 10px;font-variant-numeric:tabular-nums}
@@ -1241,18 +1247,44 @@ function taskNo(name){
   const m = String(name).replace(/[๐-๙]/g, d=>THAI_DIGITS[d]).match(/\d+(?:\.\d+)?/);
   return m ? parseFloat(m[0]) : null;
 }
+/* จัดกลุ่มช่องคะแนนตามประเภท: งาน → สอบนอกตาราง → สอบย่อย → กลางภาค → ปลายภาค → จิตพิสัย
+   ภายในกลุ่ม: งานที่มีเลขเรียงตามเลข แล้วตามด้วยงานที่ไม่มีเลข (ลำดับเดิม)
+   ย้ายแค่ "ลำดับคอลัมน์" — คะแนนผูกกับรหัสงาน จึงไม่เปลี่ยน */
+const TGROUPS = [
+  {k:'work',  label:'งาน / แบบฝึกหัด', color:'#4f46e5'},
+  {k:'off',   label:'สอบนอกตาราง',    color:'#2F8CFF'},
+  {k:'quiz',  label:'สอบย่อย',        color:'#f59e0b'},
+  {k:'mid',   label:'สอบกลางภาค',     color:'#ec4899'},
+  {k:'final', label:'สอบปลายภาค',     color:'#dc2626'},
+  {k:'att',   label:'จิตพิสัย',        color:'#16a34a'}
+];
+const TG_ORDER = Object.fromEntries(TGROUPS.map((g,i)=>[g.k,i]));
+function tGroupOf(t){
+  if(t.cat==='mid') return 'mid';
+  if(t.cat==='final') return 'final';
+  if(/^exam-/.test(t.ext||'') || /^\s*สอบนอกตาราง/.test(t.name||'')) return 'off';
+  if(t.cat==='quiz') return 'quiz';
+  if(t.cat==='att') return 'att';
+  return 'work';
+}
 function sortTasksByNumber(c){
-  const slots = [], items = [];
-  c.tasks.forEach((t,i)=>{ const n = taskNo(t.name); if(n!=null){ slots.push(i); items.push({t, n, i}); } });
-  items.sort((a,b)=>a.n-b.n || a.i-b.i);
+  const items = c.tasks.map((t,i)=>({t, i, g:TG_ORDER[tGroupOf(t)], n:taskNo(t.name)}));
+  items.sort((a,b)=> a.g-b.g || ((a.n==null)-(b.n==null)) || (a.n!=null && b.n!=null ? a.n-b.n : 0) || a.i-b.i);
   let changed = false;
-  slots.forEach((pos,k)=>{ if(c.tasks[pos]!==items[k].t){ c.tasks[pos] = items[k].t; changed = true; } });
+  items.forEach((it,k)=>{ if(c.tasks[k]!==it.t){ c.tasks[k] = it.t; changed = true; } });
   return changed;
+}
+function taskGroups(c){
+  const out = [];
+  for(const t of c.tasks){ const k = tGroupOf(t); const last = out[out.length-1];
+    if(last && last.k===k){ last.n++; last.max += +t.max||0; } else out.push({...TGROUPS[TG_ORDER[k]], n:1, max:+t.max||0, first:t.id}); }
+  return out;
 }
 function viewScores(v, c){
   if(!c.students.length){ v.innerHTML = noStudents(); return; }
-  if(sortTasksByNumber(c)) save();
+  { let ch = false; for(const k of S.classes) if(sortTasksByNumber(k)) ch = true; if(ch) save(); }
   const list = visibleStudents(c);
+  const grps = taskGroups(c), gStart = new Set(grps.length>1 ? grps.slice(1).map(g=>g.first) : []), gsC = id => gStart.has(id)?' g-start':'';
   const max = maxTotal(c);
   v.innerHTML = `
   <div class="toolbar">
@@ -1265,24 +1297,28 @@ function viewScores(v, c){
   ${c.tasks.some(isExamT) ? `<div class="ex-legend"><b>สอบกลางภาค/ปลายภาค:</b><span><i style="background:#dcfce7"></i>ผ่าน</span><span><i style="background:#fee2e2"></i>ไม่ผ่าน (กด “แก้” เมื่อแก้สอบแล้ว)</span><span><i style="background:#fef3c7"></i>แก้สอบแล้ว (ได้คะแนนเกณฑ์ผ่านพอดี)</span><span><i style="background:#e0f2fe"></i>ยังไม่สอบ</span><span class="hint">เกณฑ์ผ่าน: ${c.tasks.filter(isExamT).map(t=>`${esc(t.name)} ${fmt(passOf(t))}/${fmt(t.max)}`).join(' · ')} — แก้ได้ที่หัวคอลัมน์</span></div>` : ''}
   <div class="card tbl-wrap">
   <table class="grid" id="scoreGrid">
-    <thead><tr>
-      <th class="c-no">ที่</th><th class="c-name" style="text-align:left">ชื่อ-สกุล</th>
-      ${c.tasks.map(t=>`<th><button class="task-h" data-task="${t.id}" title="${esc(t.name)} — กดเพื่อแก้ไขงาน">${t.ext?`<span class="ext-tag">${/^exam-/.test(t.ext)?'📝 สอบออนไลน์':'📄 สอบกระดาษ'}</span>`:''}<b><span class="cat-dot" style="background:${CATS[t.cat]?.color||'#999'}"></span>${t.group?'👥 ':''}${esc(t.name)}</b><small>เต็ม ${fmt(+t.max)}${t.group?' · '+esc(setOf(c,t)?.name||'กลุ่ม'):''}</small></button></th>`).join('')}
-      <th>เสริม</th><th>รวม<br><small>/${fmt(max)}</small></th><th>%</th><th>เกรด</th>
+    <thead>${grps.length>1 ? `<tr class="tg-row1">
+      <th class="c-no" rowspan="2">ที่</th><th class="c-name" rowspan="2" style="text-align:left">ชื่อ-สกุล</th>
+      ${grps.map((g,i)=>`<th colspan="${g.n}" class="tg-h${i?' g-start':''}" style="--gcol:${g.color}"><span>${esc(g.label)}</span><small>${g.n} ช่อง · ${fmt(g.max)} คะแนน</small></th>`).join('')}
+      <th rowspan="2">เสริม</th><th rowspan="2">รวม<br><small>/${fmt(max)}</small></th><th rowspan="2">%</th><th rowspan="2">เกรด</th>
+    </tr><tr class="tg-row2">` : `<tr>
+      <th class="c-no">ที่</th><th class="c-name" style="text-align:left">ชื่อ-สกุล</th>`}
+      ${c.tasks.map(t=>`<th class="${gsC(t.id).trim()}"><button class="task-h" data-task="${t.id}" title="${esc(t.name)} — กดเพื่อแก้ไขงาน">${t.ext?`<span class="ext-tag">${/^exam-/.test(t.ext)?'📝 สอบออนไลน์':'📄 สอบกระดาษ'}</span>`:''}<b><span class="cat-dot" style="background:${CATS[t.cat]?.color||'#999'}"></span>${t.group?'👥 ':''}${esc(t.name)}</b><small>เต็ม ${fmt(+t.max)}${t.group?' · '+esc(setOf(c,t)?.name||'กลุ่ม'):''}</small></button></th>`).join('')}
+      ${grps.length>1 ? '' : `<th>เสริม</th><th>รวม<br><small>/${fmt(max)}</small></th><th>%</th><th>เกรด</th>`}
     </tr></thead>
     <tbody>
     ${list.map((s,r)=>{ const st=statOf(c,s); return `<tr data-sid="${s.id}">
       <td class="c-no">${esc(s.no)}</td><td class="c-name"><div class="nm-row">${groupBadge(c,s.id)}${nameBtn(s)}</div></td>
       ${c.tasks.map((t,ci)=>{ const val=c.scores[t.id]?.[s.id]; const bad = val!=null && val!=='' && +val>+t.max; const gs = t.group ? setOf(c,t) : null, gg = gs ? groupIn(gs,s.id) : null;
         const xx = isExamT(t) ? examExtra(c,t,s.id) : null;
-        return `<td${gg?` class="gcell" style="--gc:${gColorIn(gs,gg)}" title="คะแนนกลุ่ม (${esc(gs.name)}): ${esc(gg.name)}"`:xx?` class="${xx.cls.trim()}" title="${esc(xx.title)}"`:''}><input class="cell${bad?' err':''}" inputmode="decimal" autocomplete="off" aria-label="${esc(s.name)} ${esc(t.name)}" data-r="${r}" data-c="${ci}" data-t="${t.id}" value="${val??''}" placeholder="·">${xx&&!gg?xx.btn:''}</td>`}).join('')}
+        return `<td${gg?` class="gcell${gsC(t.id)}" style="--gc:${gColorIn(gs,gg)}" title="คะแนนกลุ่ม (${esc(gs.name)}): ${esc(gg.name)}"`:xx?` class="${xx.cls.trim()}${gsC(t.id)}" title="${esc(xx.title)}"`:gStart.has(t.id)?' class="g-start"':''}><input class="cell${bad?' err':''}" inputmode="decimal" autocomplete="off" aria-label="${esc(s.name)} ${esc(t.name)}" data-r="${r}" data-c="${ci}" data-t="${t.id}" value="${val??''}" placeholder="·">${xx&&!gg?xx.btn:''}</td>`}).join('')}
       <td class="num b-bonus">${st.bonus? '<span class="plus">+'+fmt(st.bonus)+'</span>':'<span class="muted">–</span>'}</td>
       <td class="num total b-total">${fmt(st.total)}</td>
       <td class="num b-pct">${fmt(st.pct)}</td>
       <td class="num b-grade">${gradeBadge(st.grade)}</td></tr>`}).join('')}
     </tbody>
     <tfoot><tr><td class="c-no"></td><td class="c-name">ค่าเฉลี่ย</td>
-      ${c.tasks.map(t=>`<td class="num" data-avg="${t.id}">${fmt(taskAvg(c,t))}</td>`).join('')}
+      ${c.tasks.map(t=>`<td class="num${gsC(t.id)}" data-avg="${t.id}">${fmt(taskAvg(c,t))}</td>`).join('')}
       <td></td><td class="num" id="avgTotal">${fmt(classAvg(c,'total'))}</td><td class="num" id="avgPct">${fmt(classAvg(c,'pct'))}</td><td></td></tr></tfoot>
   </table></div>`}`;
 }
